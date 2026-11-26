@@ -139,7 +139,6 @@ func (m *Model) SetSeries(s Series) tea.Cmd {
 	m.series = next
 	resize := m.resizePicture()
 	m.err = nil
-	m.hover = nil
 	return tea.Batch(resize, m.changed(true))
 }
 
@@ -213,7 +212,6 @@ func (m *Model) SetSharedColorDomain(enabled bool) tea.Cmd {
 
 func (m *Model) Clear() tea.Cmd {
 	m.series = nil
-	m.hover = nil
 	resize := m.resizePicture()
 	return tea.Batch(resize, m.changed(true))
 }

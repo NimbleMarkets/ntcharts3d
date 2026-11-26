@@ -27,6 +27,9 @@ type Model struct {
 	textureRevision              uint64
 	grid                         Grid
 	emphasis                     Emphasis
+	chrome                       Chrome
+	keys                         map[string]keyAction
+	keyHints                     string
 	transport                    string
 	forceGlyph                   bool
 	pic                          *picture.Picture
@@ -83,6 +86,7 @@ func New(width, height int, opts ...Option) *Model {
 		software:           &softwareRenderer{},
 		colorLegendVisible: true,
 	}
+	m.SetKeyMap(DefaultKeyMap())
 	for _, o := range opts {
 		o(m)
 	}
@@ -131,9 +135,9 @@ func (m *Model) Camera() Camera                   { return m.camera }
 func (m *Model) PictureMode() picture.PictureMode { return m.pic.Mode() }
 func (m *Model) SetCamera(c Camera) tea.Cmd {
 	m.camera = c.valid()
-	m.hover = nil
+	clear := m.clearHover()
 	m.wake++
-	return m.cameraChanged()
+	return tea.Batch(clear, m.cameraChanged())
 }
 
 // Background returns the color behind the scene.
@@ -161,12 +165,18 @@ func (m *Model) SetLight(l Light) tea.Cmd {
 	return m.changed(false)
 }
 
+// SetSize sets the total size in terminal cells. Each visible title or footer
+// takes one row, and the plot always has at least one row.
 func (m *Model) SetSize(w, h int) tea.Cmd {
-	w, h = max(1, w), max(3, h)
+	w, h = max(1, w), max(1, h)
 	if m.width == w && m.height == h {
 		return nil
 	}
 	m.width, m.height = w, h
+	if m.chrome.HideTitle || m.chrome.HideFooter {
+		// A cached wireframe has the old dimensions until the next render.
+		m.wire = ""
+	}
 	return tea.Batch(m.resizePicture(), m.changed(false))
 }
 

@@ -49,7 +49,7 @@ func (m *Model) plotWidth() int {
 }
 
 func (m *Model) resizePicture() tea.Cmd {
-	if m.width < 1 || m.height < 3 {
+	if m.width < 1 || m.height < 1 {
 		return nil
 	}
 	return m.pic.SetSize(m.plotWidth(), m.plotHeight())
@@ -137,5 +137,3 @@ func legendRamp(scale Palette, lo, hi float32) string {
 	}
 	return lipgloss.JoinHorizontal(lipgloss.Top, minLabel, " ", ramp.String(), " ", maxLabel)
 }
-
-func (m *Model) plotHeight() int { return max(1, m.height-2) }

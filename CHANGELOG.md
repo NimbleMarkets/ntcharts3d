@@ -3,6 +3,13 @@
 Notable changes to [`ntcharts3d`](https://github.com/NimbleMarkets/ntcharts3d) are recorded here. Versions follow Semantic
 Versioning; the API may change during the v0.x series.
 
+## Unreleased
+
+- Embedded charts can format and wrap hover labels, report datum changes with
+  `HoverMsg`, and expose the current pick through `Hover()`.
+- Parents can hide the title and footer, reuse their full text, rebind or
+  disable keyboard actions, and control the camera with `Orbit` and `Zoom`.
+
 ## [0.3.6] - 2026-11-04
 
 - Prevent continuous camera motion from starving presentation. Display completed

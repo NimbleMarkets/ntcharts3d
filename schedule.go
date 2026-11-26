@@ -17,7 +17,8 @@ func (m *Model) changed(data bool) tea.Cmd {
 	m.frameEpoch++
 	if data {
 		m.revision++
-		m.hover = nil
+		clear := m.clearHover()
+		return tea.Batch(clear, m.cameraChanged())
 	}
 	return m.cameraChanged()
 }

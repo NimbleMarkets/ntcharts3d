@@ -7,6 +7,8 @@ import (
 	"image"
 	"image/color"
 	"math"
+	"strings"
+	"unicode"
 	"unicode/utf8"
 
 	tea "charm.land/bubbletea/v2"
@@ -18,16 +20,20 @@ import (
 type Emphasis struct {
 	Hidden    bool
 	ShowLabel bool
-	Color     color.Color // Nil uses orange.
+	Color     color.Color          // Nil uses orange.
+	Format    func(PickMsg) string // Formats a visible label. Empty text leaves only the highlight.
+	MaxWidth  int                  // Characters per line. Zero uses the default single-line limit of 64.
+	MaxLines  int                  // When MaxWidth is positive, allow 1–4 lines. Zero means one.
 }
 
 // EmphasisFrame describes a resolved hover highlight. Box is nil for a point ring.
 type EmphasisFrame struct {
-	Position nt3dmath.Vec3
-	Radius   float32 // Point radius in pixels, before the ring's padding.
-	Box      *Box
-	Label    string
-	Color    color.RGBA
+	Position           nt3dmath.Vec3
+	Radius             float32 // Point radius in pixels, before the ring's padding.
+	Box                *Box
+	Label              string
+	MaxWidth, MaxLines int // Character and line limits from Emphasis.
+	Color              color.RGBA
 }
 
 // WithEmphasis sets the initial hover highlight settings.
@@ -89,6 +95,11 @@ func (m *Model) emphasisFrame(f Frame) *EmphasisFrame {
 		return nil
 	}
 	if m.emphasis.ShowLabel {
+		e.MaxWidth, e.MaxLines = m.emphasis.MaxWidth, m.emphasis.MaxLines
+		if m.emphasis.Format != nil {
+			e.Label = m.emphasis.Format(*hit)
+			return e
+		}
 		label := hit.Label
 		if label == "" {
 			label = fmt.Sprintf("#%d", hit.Datum)
@@ -96,6 +107,49 @@ func (m *Model) emphasisFrame(f Frame) *EmphasisFrame {
 		e.Label = fmt.Sprintf("%s: %s (%.3g, %.3g, %.3g)", hit.SeriesName, label, hit.Position.X, hit.Position.Y, hit.Position.Z)
 	}
 	return e
+}
+
+// labelLines bounds work to the displayed prefix. The last line uses the
+// same ellipsis and glyph substitution as other chart text.
+func (e *EmphasisFrame) labelLines(available int) []string {
+	if available <= 0 || e.Label == "" {
+		return nil
+	}
+	if e.MaxWidth <= 0 {
+		return []string{displayText(e.Label, min(64, available))}
+	}
+	width := min(e.MaxWidth, available)
+	lineLimit := max(1, min(4, e.MaxLines))
+	text := e.Label
+	var lines []string
+	// Leave control characters for displayText to replace.
+	space := func(r rune) bool { return unicode.IsSpace(r) && !unicode.IsControl(r) }
+	for len(lines)+1 < lineLimit {
+		lastSpace, end := -1, len(text)
+		n := 0
+		for i, r := range text {
+			if space(r) {
+				lastSpace = i
+			}
+			if n == width {
+				end = i
+				break
+			}
+			n++
+		}
+		if end == len(text) {
+			break
+		}
+		if lastSpace > 0 {
+			end = lastSpace
+		}
+		lines = append(lines, displayText(strings.TrimRightFunc(text[:end], space), width))
+		text = strings.TrimLeftFunc(text[end:], space)
+		if text == "" {
+			return lines
+		}
+	}
+	return append(lines, displayText(text, width))
 }
 
 func emphasisLayout(f Frame, width, height, charWidth, charHeight int) axisLayout {
@@ -140,8 +194,14 @@ func emphasisLayout(f Frame, width, height, charWidth, charHeight int) axisLayou
 	if e.Label == "" || width < charWidth*4 || height < charHeight*2 {
 		return out
 	}
-	text := displayText(e.Label, min(64, (width-4)/charWidth))
-	w, h := utf8.RuneCountInString(text)*charWidth, charHeight
+	lines := e.labelLines((width - 4) / charWidth)
+	w, h := 0, len(lines)*charHeight
+	for _, line := range lines {
+		w = max(w, utf8.RuneCountInString(line)*charWidth)
+	}
+	if w == 0 || (len(lines) > 1 && h > height-4) {
+		return out
+	}
 	occupied := colorLegendPanels(f)
 	if width != f.Width || height != f.Height {
 		occupied = nil
@@ -160,7 +220,11 @@ func emphasisLayout(f Frame, width, height, charWidth, charHeight int) axisLayou
 			}
 		}
 		if !blocked {
-			out.labels = append(out.labels, axisText{text, r, e.Color})
+			for i, line := range lines {
+				top := y + i*charHeight
+				rect := image.Rect(x, top, x+utf8.RuneCountInString(line)*charWidth, top+charHeight)
+				out.labels = append(out.labels, axisText{line, rect, e.Color})
+			}
 			break
 		}
 	}

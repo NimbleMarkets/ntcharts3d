@@ -97,36 +97,36 @@ func (m *Model) Update(msg tea.Msg) (model tea.Model, cmd tea.Cmd) {
 		}
 		return m, m.timer()
 	case tea.KeyPressMsg:
-		switch v.String() {
-		case "q", "ctrl+c":
+		switch m.keys[v.String()] {
+		case quitChart:
 			return m, tea.Sequence(m.Dispose(), tea.Quit)
-		case "left", "h":
-			m.camera.Beta -= 5
-		case "right", "l":
-			m.camera.Beta += 5
-		case "up", "k":
-			m.camera.Alpha += 5
-		case "down", "j":
-			m.camera.Alpha -= 5
-		case "+", "=":
-			m.camera.Distance *= .9
-		case "-", "_":
-			m.camera.Distance /= .9
-		case "r":
+		case orbitLeft:
+			return m, m.Orbit(0, -5)
+		case orbitRight:
+			return m, m.Orbit(0, 5)
+		case orbitUp:
+			return m, m.Orbit(5, 0)
+		case orbitDown:
+			return m, m.Orbit(-5, 0)
+		case zoomIn:
+			return m, m.Zoom(.9)
+		case zoomOut:
+			return m, m.Zoom(1 / .9)
+		case toggleRotate:
 			m.camera.AutoRotate = !m.camera.AutoRotate
 			m.wake++
-		case "o":
+		case toggleProjection:
 			if m.camera.Projection == Orthographic {
 				m.camera.Projection = Perspective
 			} else {
 				m.camera.Projection = Orthographic
 			}
-		case "g":
+		case togglePicture:
 			m.forceGlyph = !m.forceGlyph
 			cleanup := m.togglePicture()
 			render := m.changed(false)
 			return m, tea.Batch(cleanup, render)
-		case "v":
+		case toggleLegend:
 			mode := ColorLegendText
 			if m.colorLegendMode == ColorLegendText {
 				mode = ColorLegendImage
@@ -135,11 +135,11 @@ func (m *Model) Update(msg tea.Msg) (model tea.Model, cmd tea.Cmd) {
 		default:
 			return m, nil
 		}
-		m.camera = m.camera.valid()
-		m.lastInput = time.Now()
-		return m, m.cameraChanged()
+		return m, m.cameraInput()
 	case tea.MouseMsg:
-		return m, m.mouse(v)
+		previous := m.hover
+		cmd := m.mouse(v)
+		return m, tea.Batch(cmd, m.hoverChange(previous))
 	}
 	return m, m.schedule()
 }

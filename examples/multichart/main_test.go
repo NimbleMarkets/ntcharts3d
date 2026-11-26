@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"strings"
 	"testing"
+	"time"
 
 	tea "charm.land/bubbletea/v2"
 	"github.com/NimbleMarkets/ntcharts3d"
@@ -58,4 +59,35 @@ func TestSharedDiscoveryAndIndependentControls(t *testing.T) {
 	if d.session.Snapshot().CellPixelWidth != 12 {
 		t.Fatal("chart disposal closed the shared session")
 	}
+}
+
+func TestFocusedHoverInHeader(t *testing.T) {
+	d := newDashboard(ntcharts3d.Wireframe)
+	defer d.close()
+	d.Update(tea.WindowSizeMsg{Width: 48, Height: 25})
+	d.charts[0].SetScatter("helix", ntcharts3d.Scatter{
+		X: []float32{0}, Y: []float32{0}, Z: []float32{0}, Size: []float32{12}, Labels: []string{"Vega"},
+	})
+	d.View()
+	for deadline := time.Now().Add(time.Second); d.charts[0].Hover() == nil; {
+		d.Update(tea.MouseMotionMsg{X: 24, Y: 8})
+		if time.Now().After(deadline) {
+			t.Fatal("no hover in first chart")
+		}
+		time.Sleep(time.Millisecond)
+	}
+	check := func(want bool) {
+		t.Helper()
+		view := d.View().Content
+		header, plots, _ := strings.Cut(view, "\n")
+		if strings.Contains(header, "Vega") != want || strings.Contains(plots, "Vega") ||
+			strings.Contains(plots, "drag orbit") || strings.Count(view, "\n")+1 != 25 {
+			t.Fatalf("unexpected dashboard with focus %d:\n%s", d.focus+1, view)
+		}
+	}
+	check(true)
+	d.Update(tea.KeyPressMsg{Code: tea.KeyTab})
+	check(false)
+	d.Update(tea.KeyPressMsg{Code: tea.KeyTab})
+	check(true)
 }

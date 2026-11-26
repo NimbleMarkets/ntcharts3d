@@ -75,6 +75,28 @@ func (m *Model) mouse(msg tea.MouseMsg) tea.Cmd {
 		return nil
 	}
 	m.hover = nil
+	return m.cameraInput()
+}
+
+// Orbit changes camera elevation and azimuth by the given degrees.
+func (m *Model) Orbit(dAlpha, dBeta float64) tea.Cmd {
+	m.camera.Alpha += dAlpha
+	m.camera.Beta += dBeta
+	return m.cameraInput()
+}
+
+// Zoom multiplies the camera distance by factor. Values below one zoom in.
+func (m *Model) Zoom(factor float64) tea.Cmd {
+	if factor == 1/.9 {
+		// Preserve the original zoom-out step's rounding.
+		m.camera.Distance /= .9
+	} else {
+		m.camera.Distance *= factor
+	}
+	return m.cameraInput()
+}
+
+func (m *Model) cameraInput() tea.Cmd {
 	m.camera = m.camera.valid()
 	m.lastInput = time.Now()
 	return m.cameraChanged()

@@ -12,7 +12,35 @@ import (
 	picture "nimbleterminal.dev/ntpicture"
 )
 
-func (m *Model) View() tea.View {
+// Chrome controls the rows surrounding the plot.
+type Chrome struct{ HideTitle, HideFooter bool }
+
+// WithChrome selects which title and footer rows to show.
+func WithChrome(c Chrome) Option { return func(m *Model) { m.chrome = c } }
+
+// SetChrome changes the visible rows and resizes the plot within the chart.
+func (m *Model) SetChrome(c Chrome) tea.Cmd {
+	if m.chrome == c {
+		return nil
+	}
+	m.chrome = c
+	m.wire = ""
+	return tea.Batch(m.resizePicture(), m.changed(false))
+}
+
+func (m *Model) plotHeight() int {
+	rows := m.height
+	if !m.chrome.HideTitle {
+		rows--
+	}
+	if !m.chrome.HideFooter {
+		rows--
+	}
+	return max(1, rows)
+}
+
+// Title returns the full title, including when the title row is hidden.
+func (m *Model) Title() string {
 	mode := "glyph"
 	if m.pic.Mode() == picture.PictureKitty {
 		mode = "Kitty"
@@ -32,6 +60,18 @@ func (m *Model) View() tea.View {
 	if m.err != nil {
 		title += " · " + m.err.Error()
 	}
+	return title
+}
+
+// Footer returns the full hover details or input hints, even when hidden.
+func (m *Model) Footer() string {
+	if p := m.hover; p != nil {
+		return fmt.Sprintf(" %s #%d x=%.3g y=%.3g z=%.3g %s", p.SeriesName, p.Datum, p.Position.X, p.Position.Y, p.Position.Z, p.Label)
+	}
+	return m.keyHints
+}
+
+func (m *Model) View() tea.View {
 	body := m.pic.View()
 	if m.renderMode == Wireframe {
 		body = m.wire
@@ -40,19 +80,17 @@ func (m *Model) View() tea.View {
 		plotRows := m.plotHeight()
 		body = strings.Repeat(strings.Repeat(" ", m.plotWidth())+"\n", max(0, plotRows-1)) + strings.Repeat(" ", m.plotWidth())
 	}
-	footer := ""
-	if m.hover != nil {
-		p := m.hover
-		footer += fmt.Sprintf(" %s #%d x=%.3g y=%.3g z=%.3g %s", p.SeriesName, p.Datum, p.Position.X, p.Position.Y, p.Position.Z, p.Label)
-	} else {
-		footer += "  drag orbit · shift pan · wheel zoom · r rotate · o projection · g glyph · v legend"
-	}
 	clip := func(s string) string { return ansi.Truncate(s, m.width, "") }
 	if m.plotWidth() < m.width {
 		body = lipgloss.JoinHorizontal(lipgloss.Top, body, " ", m.colorLegendView(m.plotHeight()))
 	}
-	content := clip(title) + "\n" + m.zones.Mark(m.zoneID, body) + "\n"
-	content += clip(footer)
+	content := m.zones.Mark(m.zoneID, body)
+	if !m.chrome.HideTitle {
+		content = clip(m.Title()) + "\n" + content
+	}
+	if !m.chrome.HideFooter {
+		content += "\n" + clip(m.Footer())
+	}
 	if m.ownZones {
 		content = m.zones.Scan(content)
 	}

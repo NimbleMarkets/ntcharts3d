@@ -187,14 +187,31 @@ to support shared or fixed domains.
 | v | Switch image/text legend |
 | q or Ctrl-C | Quit |
 
-Hover shows the datum, coordinates, and labels in the footer. It also draws a
-foreground point ring or bar outline. `WithEmphasis(Emphasis{ShowLabel: true})`
-adds a short label inside the chart. `SetEmphasis` changes this at runtime;
-`Hidden` disables the highlight and `Color` overrides its color. Labels avoid
-axes and the legend; crowded labels are omitted. Clicking emits a `PickMsg` with
-`ModelID`, `SeriesIndex`, `SeriesName`, `Datum`, `Position`, and `Label`.
-`SeriesIndex` is zero-based; `SeriesName` is the name passed to the setter or
-returned by `Series.Name()`. Dragging does not emit a pick.
+The default keyboard bindings come from `DefaultKeyMap()`. Pass a `KeyMap` to
+`WithKeyMap` or replace it with `SetKeyMap` at runtime. Each action takes a slice
+of key names as reported by `tea.KeyPressMsg.String()`. An empty slice disables
+that action. Use `KeyMap{}` when the parent handles all keys. The footer updates
+its hints to match. Parents can also call `Orbit(dAlpha, dBeta)` in degrees or
+`Zoom(factor)` to multiply the camera distance. Return the resulting command
+from the parent's update, just as for `SetCamera`.
+
+Hovering draws a ring around a point or an outline around a bar and shows its
+details in the footer. With `Emphasis.ShowLabel`, the chart also draws a label
+inside the plot. Set `Emphasis.Format` to choose its text from the `PickMsg`.
+Returning an empty string shows just the highlight. The default formatter shows
+the series, datum label or index, and coordinates. By default the label fits on
+one line of up to 64 characters. Set `MaxWidth` to a positive character count
+and `MaxLines` to 2–4 for word wrapping. Long words split across lines and the
+final line uses an ellipsis if text remains. The label block avoids axis labels
+and the image legend. It is omitted if it cannot fit. Use `WithEmphasis` or
+`SetEmphasis` to configure it. `Hidden` hides the highlight and `Color` overrides
+its color.
+
+A click emits a `PickMsg` with `ModelID`, `SeriesIndex`, `SeriesName`, `Datum`,
+`Position`, and `Label`. The series index is zero-based and the name comes from
+the setter or `Series.Name()`. A drag emits no pick. When the hovered datum
+changes, `HoverMsg` carries the same fields and `Active: true`. When the hover
+clears, only `ModelID` is set. `Hover()` returns a copy of the current pick or nil.
 
 Picking tests projected point radii with a minimum tolerance based on cell
 size, projected strokes for lines/arrows, ray/box intersections for bars,
@@ -204,9 +221,46 @@ Overlapping hits select the nearest depth.
 By default, the chart owns a BubbleZone manager and starts at the terminal
 origin. For a parent layout, pass `WithZoneManager(manager)` and call
 `manager.Scan` once on the complete parent `View`. Only the plot rectangle
-accepts mouse input. `SetSize` includes two rows for the title and hover details.
-Execute `Dispose()` before quitting, then call `Close()` after the program exits
-to release GPU resources.
+accepts mouse input. `SetSize(width, height)` allocates the total size in
+terminal cells. Each visible title and footer uses one row. Hide either with
+`WithChrome` or `SetChrome` to give its row to the plot. With both hidden, the
+plot uses the full height. The plot always has at least one row. `Title()` and
+`Footer()` return the full text even when their rows are hidden.
+
+A parent with a shared zone manager can reserve its letter keys for the rest of
+the interface and use bracket keys to orbit the chart.
+
+```go
+chart := ntcharts3d.New(58, 20,
+    ntcharts3d.WithZoneManager(zones),
+    ntcharts3d.WithChrome(ntcharts3d.Chrome{HideTitle: true, HideFooter: true}),
+    ntcharts3d.WithEmphasis(ntcharts3d.Emphasis{
+        ShowLabel: true, MaxWidth: 20, MaxLines: 3,
+        Format: func(p ntcharts3d.PickMsg) string { return p.Label },
+    }),
+    ntcharts3d.WithKeyMap(ntcharts3d.KeyMap{
+        OrbitLeft: []string{"["}, OrbitRight: []string{"]"},
+    }),
+)
+```
+
+Handle hover changes in the parent's `Update` and draw `caption` alongside the
+chart in the parent's scanned view.
+
+```go
+case ntcharts3d.HoverMsg:
+    if msg.ModelID == m.chart.ID() {
+        m.caption = ""
+        if msg.Active {
+            m.caption = msg.Label
+        }
+    }
+    return m, nil
+```
+
+Forward chart input and render messages to `chart.Update` and return its
+command. Execute `Dispose()` before quitting, then call `Close()` after the
+program exits to release GPU resources.
 
 ## Lines and vector fields
 

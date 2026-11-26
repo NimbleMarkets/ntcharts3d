@@ -98,9 +98,8 @@ func (m *Model) SetAxes(a Axes) tea.Cmd {
 		}
 	}
 	m.axes = a.clone()
-	m.hover = nil
 	m.err = nil
-	return m.changed(data)
+	return tea.Batch(m.clearHover(), m.changed(data))
 }
 
 // Axes returns the current configuration with copies of its category slices.

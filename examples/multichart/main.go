@@ -36,6 +36,7 @@ func newDashboard(mode ntcharts3d.RenderMode) *dashboard {
 		d.charts[i] = ntcharts3d.New(80, 10,
 			ntcharts3d.WithTerminalSession(d.session),
 			ntcharts3d.WithZoneManager(d.zones),
+			ntcharts3d.WithChrome(ntcharts3d.Chrome{HideFooter: true}),
 			ntcharts3d.WithRenderMode(mode),
 			ntcharts3d.WithAutoRotate(true))
 	}
@@ -77,11 +78,14 @@ func (d *dashboard) close() {
 
 func (d *dashboard) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	switch v := msg.(type) {
+	case ntcharts3d.HoverMsg:
+		// View reads the focused chart's current hover, including after a focus change.
+		return d, nil
 	case quitMsg:
 		return d, d.dispose()
 	case tea.WindowSizeMsg:
 		d.width = max(1, v.Width)
-		height := max(6, v.Height-3)
+		height := max(4, v.Height-3)
 		return d, tea.Batch(d.charts[0].SetSize(d.width, height/2), d.charts[1].SetSize(d.width, height-height/2))
 	case tea.KeyPressMsg:
 		switch v.String() {
@@ -111,7 +115,11 @@ func (d *dashboard) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 func (d *dashboard) View() tea.View {
 	state := d.session.Snapshot()
 	clip := func(s string) string { return ansi.Truncate(s, d.width, "") }
-	parts := []string{clip(fmt.Sprintf("Shared session · cell %d×%d px · focus %d · tab select · q quit", state.CellPixelWidth, state.CellPixelHeight, d.focus+1))}
+	header := fmt.Sprintf("Shared session · cell %d×%d px · focus %d · tab select · q quit", state.CellPixelWidth, state.CellPixelHeight, d.focus+1)
+	if chart := d.charts[d.focus]; chart.Hover() != nil {
+		header = fmt.Sprintf("Focus %d · %s", d.focus+1, strings.TrimSpace(chart.Footer()))
+	}
+	parts := []string{clip(header)}
 	for i, chart := range d.charts {
 		parts = append(parts, clip(fmt.Sprintf("%d %s", i+1, []string{"Helix scatter", "Ripple surface"}[i])), chart.View().Content)
 	}

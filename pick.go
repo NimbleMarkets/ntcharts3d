@@ -5,6 +5,8 @@ package ntcharts3d
 import (
 	"math"
 
+	tea "charm.land/bubbletea/v2"
+
 	nt3dmath "nimbleterminal.dev/nt3d/math"
 )
 
@@ -17,6 +19,45 @@ type PickMsg struct {
 	Datum       int
 	Position    nt3dmath.Vec3
 	Label       string
+}
+
+// HoverMsg reports a change of hovered datum. When Active is false, only ModelID is set.
+type HoverMsg struct {
+	ModelID     uint64
+	SeriesIndex int
+	SeriesName  string
+	Datum       int
+	Position    nt3dmath.Vec3
+	Label       string
+	Active      bool
+}
+
+// Hover returns a copy of the current hover, or nil when no datum is hovered.
+func (m *Model) Hover() *PickMsg {
+	if m.hover == nil {
+		return nil
+	}
+	hit := *m.hover
+	return &hit
+}
+
+func (m *Model) hoverChange(previous *PickMsg) tea.Cmd {
+	hit := m.hover
+	if hit == previous || (hit != nil && previous != nil && hit.SeriesIndex == previous.SeriesIndex && hit.Datum == previous.Datum) {
+		return nil
+	}
+	msg := HoverMsg{ModelID: m.id}
+	if hit != nil {
+		msg = HoverMsg{ModelID: m.id, Active: true, SeriesIndex: hit.SeriesIndex, SeriesName: hit.SeriesName,
+			Datum: hit.Datum, Position: hit.Position, Label: hit.Label}
+	}
+	return func() tea.Msg { return msg }
+}
+
+func (m *Model) clearHover() tea.Cmd {
+	previous := m.hover
+	m.hover = nil
+	return m.hoverChange(previous)
 }
 
 // Pick finds a datum at cell coordinates relative to the plot, or returns nil.
