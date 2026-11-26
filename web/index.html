@@ -20,22 +20,37 @@
     <div class="intro">
       <p class="eyebrow">Nimble Terminal Charts</p>
       <h1>3D charts. In a terminal. In your browser.</h1>
-      <p>Explore scatter plots, surfaces, and bars. The same Go gallery runs here with either compiler.</p>
+      <p>Explore five chart types, control two charts in one session, or measure how a GPU frame reaches the terminal.</p>
     </div>
-    <section aria-label="Interactive gallery">
+    <section aria-label="Interactive demos">
+      <nav class="demos" aria-label="Demo">
+        <a href="?demo=gallery" data-demo="gallery">Chart gallery</a>
+        <a href="?demo=multichart" data-demo="multichart">Multichart dashboard</a>
+        <a href="?demo=transport" data-demo="transport">Transport diagnostic</a>
+      </nav>
       <div class="demo-toolbar">
         <nav class="compilers" aria-label="Compiler">
           <a href="?compiler=go" data-compiler="go">Stock Go</a>
           <a href="?compiler=tinygo" data-compiler="tinygo">TinyGo</a>
         </nav>
-        <a id="open-demo" href="go/" target="_blank" rel="noopener">Open full screen ↗</a>
+        <a id="open-demo" href="go/" target="_blank" rel="noopener">Open full screen</a>
       </div>
       <p id="build-info" class="build-info" aria-live="polite"></p>
       <div class="terminal-frame">
         <iframe id="demo" title="ntcharts3d gallery" allow="fullscreen"></iframe>
       </div>
-      <p class="controls"><kbd>1</kbd> scatter · <kbd>2</kbd> surface · <kbd>3</kbd> bars · drag to orbit · scroll to zoom · <kbd>b</kbd> grid · <kbd>r</kbd> rotation</p>
-      <p class="hint">Click the chart to use keyboard controls. WebGPU renders the chart where available; software rendering is the fallback.</p>
+      <div data-guide="gallery">
+        <p class="controls"><kbd>1</kbd> Scatter · <kbd>2</kbd> Surface · <kbd>3</kbd> Bars · <kbd>4</kbd> Textured map · <kbd>5</kbd> Vector field</p>
+        <p class="hint">Drag to orbit, scroll to zoom, or press <kbd>b</kbd> to toggle the grid.</p>
+      </div>
+      <div data-guide="multichart" hidden>
+        <p class="controls"><kbd>1</kbd> Helix scatter · <kbd>2</kbd> Ripple surface · <kbd>Tab</kbd> Switch focus</p>
+        <p class="hint">Hover over a point in the focused chart to see its coordinates in the dashboard header. Drag either plot to orbit it.</p>
+      </div>
+      <div data-guide="transport" hidden>
+        <p class="controls"><kbd>t</kbd> PNG / RGBA · <kbd>m</kbd> Direct / shared memory · <kbd>g</kbd> Glyph output · <kbd>Space</kbd> Pause</p>
+        <p class="hint">Requires WebGPU. Compare frame rate, GPU readback time, and presentation time as you switch transports.</p>
+      </div>
     </section>
     <noscript>This demo needs JavaScript and WebAssembly.</noscript>
   </main>

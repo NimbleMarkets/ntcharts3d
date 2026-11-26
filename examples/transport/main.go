@@ -9,6 +9,9 @@ import (
 	"flag"
 	"fmt"
 	"os"
+	"runtime"
+
+	tea "charm.land/bubbletea/v2"
 
 	booba "nimbleterminal.dev/booba"
 	picture "nimbleterminal.dev/ntpicture"
@@ -64,7 +67,11 @@ func run() error {
 	m.duration = *duration
 	// booba.Run picks the native or browser runtime; m is a pointer, so its
 	// final state is readable afterwards without the returned model.
-	runErr := booba.Run(m)
+	var opts []tea.ProgramOption
+	if runtime.GOOS == "js" {
+		opts = append(opts, tea.WithoutSignalHandler())
+	}
+	runErr := booba.Run(m, opts...)
 
 	var reportErr error
 	if *report != "" {

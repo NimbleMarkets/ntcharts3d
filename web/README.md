@@ -1,7 +1,14 @@
 # Demo site
 
-The site runs the gallery with stock Go or TinyGo. Each build has its own
-`wasm_exec.js`; the compiler selector loads one gallery at a time.
+Choose a demo and compiler on the landing page. The chart gallery has five
+tabs (scatter, surface, bars, textured map, and vectors). The multichart
+dashboard shares one terminal between two interactive plots. The transport
+diagnostic requires WebGPU and reports frame timings for different image paths.
+
+Each demo runs with stock Go or TinyGo. The selector loads only the chosen
+binary with its matching `wasm_exec.js`. Links such as
+`?demo=multichart&compiler=tinygo` preserve both choices. The existing
+`go/` and `tinygo/` full-screen URLs still open the gallery.
 
 Install [TinyGo 0.44.0](https://tinygo.org/getting-started/install/), then run
 from the repository root:
@@ -31,14 +38,14 @@ The builder writes `web/dist/`, including compiler versions and binary sizes.
 HTML, styles, and scripts in `web/` are source files. Generated files are ignored
 by Git. Relative asset URLs work at `/` and under `/ntcharts3d/`.
 
-The site uses Kitty shared memory and the terminal assets bundled with booba
+The gallery defaults to Kitty shared memory. All demos use the terminal assets bundled with booba
 v0.12.1. Terminal initialization creates the image registry before Go starts.
 The chart header reports `Kitty/shm` when frames use shared memory. No local
 ghostty-web checkout or asset overlay is needed.
 
 ## GitHub Pages
 
-The Pages workflow builds both variants on pull requests and pushes to `main`.
+The Pages workflow builds all six binaries on pull requests and pushes to `main`.
 Only `main` deploys. In repository **Settings → Pages**, choose **GitHub Actions**
 as the build source. After a successful deployment, the site is available at:
 

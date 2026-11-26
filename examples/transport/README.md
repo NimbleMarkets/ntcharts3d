@@ -4,6 +4,8 @@ Uses `ntgpuimage v0.6.0` and the repository's pinned `ntpicture`, with Go 1.26.8
 Run `task deps` from the repository root first; see the root dependency notes.
 The Bubble Tea browser fork remains.
 
+Open the [browser diagnostic](https://nimblemarkets.github.io/ntcharts3d/?demo=transport) in a WebGPU-capable browser.
+
 This standalone diagnostic measures GPU rendering/readback separately from
 terminal transport. It does not import the ntcharts3d chart implementation,
 so it can provide a baseline alongside the gallery while chart code changes.

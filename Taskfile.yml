@@ -42,13 +42,13 @@ tasks:
   fmt:
     desc: Format Go source
     cmds:
-      - gofmt -w *.go cmd/wasm-build/*.go examples/gallery/*.go examples/transport/*.go examples/multichart/*.go
+      - gofmt -w *.go cmd/wasm-build/*.go examples/gallery/*.go examples/transport/*.go examples/multichart/*.go examples/multichart/dashboard/*.go examples/gallery/cmd/multichart/*.go
 
   fmt-check:
     desc: Check Go formatting
     cmds:
       - |
-        unformatted_files=$(gofmt -l *.go cmd/wasm-build/*.go examples/gallery/*.go examples/transport/*.go examples/multichart/*.go)
+        unformatted_files=$(gofmt -l *.go cmd/wasm-build/*.go examples/gallery/*.go examples/transport/*.go examples/multichart/*.go examples/multichart/dashboard/*.go examples/gallery/cmd/multichart/*.go)
         if [ -n "$unformatted_files" ]; then
           printf '%s\n' "$unformatted_files"
           exit 1

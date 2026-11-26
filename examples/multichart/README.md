@@ -1,6 +1,6 @@
 # Multiple charts, one terminal session
 
-Run from the repository root after `task deps`:
+Open the [browser dashboard](https://nimblemarkets.github.io/ntcharts3d/?demo=multichart) or run from the repository root after `task deps`:
 
 ```sh
 go run ./examples/multichart
@@ -17,7 +17,7 @@ chart. `q` quits. `-duration 5s` quits automatically for smoke checks.
 By default, each chart owns a TerminalSession and may issue its own Kitty probe.
 This demo creates one `picture.NewTerminalSession(picture.TerminalOptions{})`
 and passes `ntcharts3d.WithTerminalSession(session)` to both charts. Both call
-`Init`, but the shared session performs discovery only once. The header shows
+`Init`, but the shared session performs discovery only once. The header shows the focused chart’s hover details or
 the shared cell dimensions; render mode and presentation status remain per chart.
 Image IDs use ntpicture's default shared allocator, avoiding placement collisions.
 
@@ -35,4 +35,4 @@ closes both charts, then the host-owned session and zone manager. One chart's
 disposal does not close the session used by the other.
 
 This native example belongs to the root Go module; it needs no separate module
-or dependency replacements. See [main.go](main.go) for the full composition.
+or dependency replacements. The [dashboard model](dashboard/dashboard.go) is shared with the browser entry point in the gallery module.

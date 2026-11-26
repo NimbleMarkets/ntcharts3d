@@ -10,7 +10,7 @@
 
 3D charts for Bubble Tea terminals and booba browser applications.
 
-<p align="center"><a href="https://nimblemarkets.github.io/ntcharts3d"/><b>Live Demo</b></a> (<a href="./examples/gallery/main.go">source</a>)<br><a href="https://nimblemarkets.github.io/ntcharts3d"/><img src="examples/gallery/demo.gif" alt="gallery demo" width="75%"/></a></p>
+<p align="center"><a href="https://nimblemarkets.github.io/ntcharts3d"/><b>Browser demos</b></a> (<a href="./examples/gallery/main.go">source</a>)<br><a href="https://nimblemarkets.github.io/ntcharts3d"/><img src="examples/gallery/demo.gif" alt="gallery demo" width="75%"/></a></p>
 
 ```go
 import "github.com/NimbleMarkets/ntcharts3d"
@@ -87,7 +87,7 @@ including Kitty shared-memory support. No local terminal asset overlay is needed
 
 GitHub Actions runs `task ci` on Linux and macOS for pushes and pull requests.
 Hardware GPU tests run separately with `task test-gpu`. WASM compilation does
-not verify browser rendering. A separate Pages workflow builds the gallery with
+not verify browser rendering. A separate Pages workflow builds the gallery, multichart dashboard, and transport diagnostic with
 Go and TinyGo and deploys from `main`. See the [demo site instructions](web/README.md).
 The Pages gallery uses Kitty shared memory with the bundled terminal assets.
 

@@ -1,6 +1,6 @@
 // ntcharts3d - Copyright (c) 2026 Neomantra Corp.
 
-// wasm-build builds the gallery with Go and TinyGo and assembles the Pages site.
+// wasm-build builds the demos with Go and TinyGo and assembles the Pages site.
 package main
 
 import (
@@ -68,31 +68,40 @@ func build(out, tinygo string) error {
 		{"go", "Go", goVersion, filepath.Join(goRoot, "lib", "wasm", "wasm_exec.js")},
 		{"tinygo", "TinyGo", tinyVersion, filepath.Join(tinyRoot, "targets", "wasm_exec.js")},
 	} {
-		dir := filepath.Join(out, variant.name)
-		if err := os.MkdirAll(dir, 0755); err != nil {
-			return err
+		for _, demo := range []struct{ name, module, pkg string }{
+			{"gallery", "examples/gallery", "."},
+			{"multichart", "examples/gallery", "./cmd/multichart"},
+			{"transport", "examples/transport", "."},
+		} {
+			path := variant.name // Preserve existing gallery URLs.
+			if demo.name != "gallery" {
+				path += "-" + demo.name
+			}
+			dir := filepath.Join(out, path)
+			if err := os.MkdirAll(dir, 0755); err != nil {
+				return err
+			}
+			binary := filepath.Join(dir, "app.wasm")
+			if variant.name == "go" {
+				err = run(demo.module, []string{"GOOS=js", "GOARCH=wasm", "CGO_ENABLED=0"}, "go", "build", "-mod=readonly", "-trimpath", "-ldflags=-s -w", "-o", binary, demo.pkg)
+			} else {
+				err = run(demo.module, []string{"GOFLAGS=-mod=readonly"}, tinygo, "build", "-target=wasm", "-gc=boehm", "-opt=z", "-no-debug", "-o", binary, demo.pkg)
+			}
+			if err != nil {
+				return fmt.Errorf("%s %s build: %w", variant.compiler, demo.name, err)
+			}
+			if err = copyFile(variant.runtime, filepath.Join(dir, "wasm_exec.js")); err != nil {
+				return err
+			}
+			if err = copyFile("web/demo.html", filepath.Join(dir, "index.html")); err != nil {
+				return err
+			}
+			info, err := os.Stat(binary)
+			if err != nil {
+				return err
+			}
+			builds[path] = buildInfo{variant.compiler, variant.version, info.Size()}
 		}
-		binary := filepath.Join(dir, "app.wasm")
-		if variant.name == "go" {
-			err = run("examples/gallery", []string{"GOOS=js", "GOARCH=wasm", "CGO_ENABLED=0"}, "go", "build", "-mod=readonly", "-trimpath", "-ldflags=-s -w", "-o", binary, ".")
-		} else {
-			// TinyGo 0.42's default collector stalls during gallery rendering.
-			err = run("examples/gallery", []string{"GOFLAGS=-mod=readonly"}, tinygo, "build", "-target=wasm", "-gc=boehm", "-opt=z", "-no-debug", "-o", binary, ".")
-		}
-		if err != nil {
-			return fmt.Errorf("%s build: %w", variant.compiler, err)
-		}
-		if err = copyFile(variant.runtime, filepath.Join(dir, "wasm_exec.js")); err != nil {
-			return err
-		}
-		if err = copyFile("web/demo.html", filepath.Join(dir, "index.html")); err != nil {
-			return err
-		}
-		info, err := os.Stat(binary)
-		if err != nil {
-			return err
-		}
-		builds[variant.name] = buildInfo{variant.compiler, variant.version, info.Size()}
 	}
 	data, err := json.MarshalIndent(builds, "", "  ")
 	if err != nil {

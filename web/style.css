@@ -23,7 +23,10 @@ main { max-width: 1448px; padding: 32px 24px 16px; margin: auto; }
 h1 { margin: 4px 0 10px; font-size: clamp(24px, 3vw, 38px); letter-spacing: -.03em; line-height: 1.2; }
 p { margin: 0; }
 .intro > p:last-child, .hint { color: var(--muted); }
-.eyebrow { color: #a7d7b1; text-transform: uppercase; letter-spacing: .14em; font-size: 11px; font-weight: 700; }
+.eyebrow { color: #a7d7b1; text-transform: uppercase; letter-spacing: .14em; font-size: 12px; font-weight: 700; }
+.demos { display: flex; gap: 6px 24px; flex-wrap: wrap; margin-bottom: 16px; border-bottom: 1px solid var(--border); }
+.demos a { padding: 6px 0 9px; color: var(--muted); }
+.demos a[aria-current] { color: var(--fg); box-shadow: inset 0 -2px #a7d7b1; }
 .demo-toolbar { display: flex; justify-content: space-between; align-items: center; gap: 16px; }
 .compilers { display: flex; gap: 4px; padding: 4px; background: #181421; border: 1px solid var(--border); border-radius: 8px; }
 .compilers a { padding: 7px 20px; border-radius: 5px; font-weight: 600; }

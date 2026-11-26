@@ -28,6 +28,7 @@ jobs:
           cache-dependency-path: |
             go.sum
             examples/gallery/go.sum
+            examples/transport/go.sum
       - name: Install TinyGo
         env:
           TINYGO_VERSION: '0.44.0'
