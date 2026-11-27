@@ -14,6 +14,24 @@ type engineRecorder struct {
 	closed bool
 }
 
+func TestCameraAdapter(t *testing.T) {
+	m := New(40, 20)
+	defer m.Close()
+	c := m.Camera()
+	bad := c
+	bad.Target = nt3dmath.Vec3{X: 1e20, Y: 1e20, Z: 1e20}
+	if cmd := m.SetCamera(bad); cmd != nil || m.Err() == nil || m.Camera() != c {
+		t.Fatal("unrepresentable orbit changed the camera or went unreported")
+	}
+	c.Alpha, c.Beta, c.Distance = -30, 135, 6.8
+	c.Projection = Perspective
+	m.SetCamera(c)
+	want := nt3d.Camera{Elevation: -30, Azimuth: 135, Distance: 6.8, Projection: nt3d.Perspective, FOV: 45, Near: .02, Far: 400}
+	if m.Err() != nil || m.Camera().Matrix(1.5) != want.Matrix(1.5) {
+		t.Fatal("camera adapter changed the orbit, field of view, or clipping planes", m.Err())
+	}
+}
+
 func TestAnisotropyReachesRendererWithoutRebuildingGeometry(t *testing.T) {
 	r := &engineRecorder{}
 	m := New(40, 20, WithRenderer(&gpuRenderer{engine: r}), WithAnisotropy(1))
@@ -33,7 +51,7 @@ func TestAnisotropyReachesRendererWithoutRebuildingGeometry(t *testing.T) {
 			t.Fatalf("setting %d: model=%d engine=%d, want %d", n, m.Anisotropy(), f.Anisotropy, want)
 		}
 		first := r.frames[0]
-		if f.Revision != first.Revision || f.TextureRevision != first.TextureRevision || &f.Geometry[0].Vertices[0] != &first.Geometry[0].Vertices[0] {
+		if f.Revision != first.Revision || f.TextureRevision != first.TextureRevision || &f.Draws[0].Geometry.Vertices[0] != &first.Draws[0].Geometry.Vertices[0] {
 			t.Fatal("filter change rebuilt geometry or changed data revisions")
 		}
 	}
@@ -81,11 +99,14 @@ func TestEngineAdapterPreservesIndependentRevisions(t *testing.T) {
 	if a.TextureRevision != b.TextureRevision || b.TextureRevision == cframe.TextureRevision {
 		t.Fatal("texture revision not forwarded independently")
 	}
-	if &a.Geometry[0].Vertices[0] != &cframe.Geometry[0].Vertices[0] {
+	if &a.Draws[0].Geometry.Vertices[0] != &cframe.Draws[0].Geometry.Vertices[0] {
 		t.Fatal("adapter copied mesh buffers for a texture change")
 	}
-	if a.Geometry[0].Material.Texture != first || cframe.Geometry[0].Material.Texture != next {
+	if a.Draws[0].Geometry.Material.Texture != first || cframe.Draws[0].Geometry.Material.Texture != next {
 		t.Fatal("texture replacement mutated an earlier frame")
+	}
+	if cframe.Draws[0].Geometry.Material.Shading != nt3d.ShadeUnlit {
+		t.Fatal("texture replacement changed unlit shading")
 	}
 	if !a.Complete || len(a.Overlays) == 0 {
 		t.Fatal("snapshot completeness or chart decorations lost")

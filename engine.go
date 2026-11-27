@@ -3,6 +3,7 @@ package ntcharts3d
 
 import (
 	"image/color"
+
 	"nimbleterminal.dev/nt3d"
 	nt3dmath "nimbleterminal.dev/nt3d/math"
 )
@@ -14,22 +15,25 @@ func engineGeometry(g Geometry) nt3d.Geometry {
 		Boxes: g.Boxes, Lines: g.Lines, LineWidth: g.LineWidth, Arrows: g.Arrows,
 		UV: g.UV, Bounds: g.Bounds}
 	if g.Material != nil {
-		out.Material = &nt3d.Material{Texture: g.Material.Texture, Unlit: g.Material.Unlit}
+		out.Material = &nt3d.Material{Texture: g.Material.Texture}
+		if g.Material.Unlit {
+			out.Material.Shading = nt3d.ShadeUnlit
+		}
 	}
 	return out
 }
 
 // engineFrame preserves the chart Frame contract: positions are data-space,
 // Matrix includes plot normalization, and normals already reflect plot aspect.
-// Empty Instances deliberately selects identity transforms in nt3d.
+// Draws use the identity world transform and retain chart series order.
 func engineFrame(f Frame) nt3d.Frame {
 	out := nt3d.Frame{Width: f.Width, Height: f.Height, Matrix: f.Matrix,
 		Revision: f.Revision, TextureRevision: f.TextureRevision, Background: f.Background,
 		Lighting: engineLighting(f.Light), Complete: f.complete, DynamicLines: f.GridLines}
 	out.Anisotropy = textureAnisotropy(f.Anisotropy)
-	out.Geometry = make([]nt3d.Geometry, len(f.Geometry))
+	out.Draws = make([]nt3d.Draw, len(f.Geometry))
 	for i, g := range f.Geometry {
-		out.Geometry[i] = engineGeometry(g)
+		out.Draws[i] = nt3d.Draw{Geometry: engineGeometry(g)}
 	}
 	for _, r := range frameOverlayRects(f) {
 		out.Overlays = append(out.Overlays, nt3d.OverlayRect{X: r.x, Y: r.y, Width: r.w, Height: r.h, Color: r.c})

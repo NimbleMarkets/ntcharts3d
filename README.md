@@ -24,10 +24,10 @@ Rendering uses `nimbleterminal.dev/nt3d` for WebGPU, software, and wireframe.
 `nimbleterminal.dev/ntpicture` owns terminal sessions, image transport, and glyph output.
 The chart module remains `github.com/NimbleMarkets/ntcharts3d`.
 
-Install **v0.3.6**:
+Install the latest tagged release:
 
 ```sh
-go get github.com/NimbleMarkets/ntcharts3d@v0.3.6
+go get github.com/NimbleMarkets/ntcharts3d@latest
 ```
 
 See the [changelog](CHANGELOG.md), [API guide](API.md),
@@ -82,7 +82,7 @@ repository root. `task` builds the library and native examples into `bin/`.
 | `task clean` | Remove compiled outputs, keeping browser assets |
 
 Builds and CI check module files without updating them.
-`task build-web` generates the browser assets bundled with booba v0.12.1,
+`task build-web` generates the browser assets bundled with booba v0.13.0,
 including Kitty shared-memory support. No local terminal asset overlay is needed.
 
 GitHub Actions runs `task ci` on Linux and macOS for pushes and pull requests.
@@ -94,15 +94,15 @@ The Pages gallery uses Kitty shared memory with the bundled terminal assets.
 ## Dependencies
 
 The library and examples require Go 1.26.8. Dependencies resolve as published
-Go modules: `ntpicture v0.1.5`, `nt3d v0.8.1`, `ntgpuimage v0.6.0`, and
-`ntcanvas v0.1.4`. NTCharts is no longer a dependency.
+Go modules: `ntpicture v0.2.0`, `nt3d v0.13.0`, `ntgpuimage v0.6.0`, and
+`ntcanvas v0.2.0`. NTCharts is no longer a dependency.
 
 Run `task deps` to download dependencies for all three modules. Local sibling
 repositories and `.deps/` snapshots are no longer needed. CI uses the same
 module versions and checksums.
 
 The gallery's `ntcharts3d => ../..` replacement uses this repository directly.
-Both examples use `nimbleterminal.dev/booba v0.12.1` and its Bubble Tea WASM fork at `536722b0bdb6`.
+Both examples use `nimbleterminal.dev/booba v0.13.0` and its Bubble Tea WASM fork at `536722b0bdb6`.
 The bundled ntwebterm assets support browser shared memory.
 
 The bundled ntwebterm graphics fixes restore frame updates in Safari and
@@ -126,13 +126,13 @@ chart viewport behavior without coupling the generic widget to chart metadata.
 Use `nimbleterminal.dev/nt3d/math` (package `nt3dmath`) directly for `Vec3`,
 `Mat4`, `Ray`, and `AABB`; the local `math3d` package has been removed. Chart
 primitive types still forward to engine types. Use nt3d directly for
-`MaxPoints`, `MaxVectors`, `MaxMeshTriangles`, and `MaxMeshIndices`; the chart
+`MaxPoints`, `MaxArrows`, `MaxMeshTriangles`, and `MaxMeshIndices`; the chart
 exports have been removed. Transport options now use
 `nimbleterminal.dev/ntpicture`. Replace `WithKittyID` with
 `WithImageIDAllocator`; share `WithTerminalSession` between charts on one
 connection. Execute `Dispose()` before quitting, then `Close()` after the event
-loop exits. Terminal overrides are now `NTPICTURE_KITTY=supported` (or
-`unsupported`) and `NTPICTURE_TMUX_PASSTHROUGH=true` (or `false`); sessions
+loop exits. Terminal overrides are now `NT_KITTY=supported` (or
+`unsupported`) and `NT_TMUX=true` (or `false`); sessions
 snapshot these variables when created. See [lifecycle details](API.md#terminal-session-and-cleanup).
 
 Extracted from ntcharts `wgpu-shared-memory` at `2ed8872`.

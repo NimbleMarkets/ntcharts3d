@@ -70,7 +70,9 @@ ratio no greater than 1,000,000; the zero vector restores data proportions.
 Picking and lighting follow the same scale. `Camera.Target` and `Camera.Distance` use these normalized
 units. `Alpha` is elevation and `Beta` is azimuth, in degrees. Orthographic
 projection is the default; perspective is also available. Orthographic is
-useful for comparing bar heights.
+useful for comparing bar heights. If the orbit offset is too small to
+represent at the requested target, `SetCamera` keeps the current pose and
+reports the error through `Err()`.
 
 Meshes use backface culling, a depth buffer, and ambient and directional
 lighting. Points are unlit circles with radii clamped to 1–32 pixels on the GPU.
@@ -398,7 +400,8 @@ cmd = chart.SetSeriesTexture("terrain", nextTexture)
 ```
 
 `SetSeriesTexture` requires an existing textured series and a valid nonnil
-texture. It preserves UVs and lighting settings, and the replacement survives
+color texture. Engine normal maps and other data maps are invalid here.
+It preserves UVs and lighting settings, and the replacement survives
 palette/domain changes. Unknown names and invalid inputs leave the series intact
 and set `Err()`. Use `SetSurface` or `SetSeries` to attach/remove a material or
 change UVs. Image updates advance `Frame.TextureRevision`, independently of
@@ -543,9 +546,9 @@ probe timeout. Foreign notifications are ignored, and explicit glyph selection
 is preserved. Known support is applied at construction. Automatic mode follows subsequent
 session capability changes; frame submissions preserve that policy.
 
-`NTPICTURE_KITTY=supported` or `unsupported` overrides discovery, and
-`NTPICTURE_TMUX_PASSTHROUGH=true` or `false` overrides tmux wrapping. These replace
-the former `NTCHARTS_*` names. Set them before constructing a terminal session.
+`NT_KITTY=supported` or `unsupported` overrides discovery, and
+`NT_TMUX=true` or `false` overrides tmux wrapping. In ntpicture v0.2.0 these replace
+`NTPICTURE_KITTY` and `NTPICTURE_TMUX_PASSTHROUGH`, respectively. Set them before constructing a terminal session.
 The modern ntpicture root package has no process-wide initialization side effects;
 this integration uses explicit sessions and does not use `ntpicture/legacy`.
 
@@ -577,7 +580,7 @@ remain aliases to nt3d; use keyed primitive literals. The chart's
 opaque `NewTexture` contract is retained over immutable engine texture storage.
 
 Geometry limits are provided directly by `nimbleterminal.dev/nt3d`: use
-`nt3d.MaxPoints`, `nt3d.MaxVectors`, `nt3d.MaxMeshTriangles`, and
+`nt3d.MaxPoints`, `nt3d.MaxArrows`, `nt3d.MaxMeshTriangles`, and
 `nt3d.MaxMeshIndices`. The corresponding ntcharts3d constants have been removed.
 
 The chart's `Light` and `SetLight` API remains a direction and ambient fraction.

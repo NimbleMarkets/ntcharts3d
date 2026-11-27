@@ -82,5 +82,11 @@ func (c Camera) ray(x, y float32, cols, rows, cw, ch int) nt3dmath.Ray {
 // chart's public orbit-camera layout to the engine's struct layout.
 func (c Camera) engineCamera() nt3d.Camera {
 	c = c.valid()
-	return nt3d.Camera{Alpha: c.Alpha, Beta: c.Beta, Distance: c.Distance, Target: c.Target, Projection: c.Projection, AutoRotate: c.AutoRotate, ResumeAfter: c.ResumeAfter}
+	return nt3d.Camera{
+		Elevation: c.Alpha, Azimuth: c.Beta, Distance: c.Distance, Target: c.Target,
+		Projection: c.Projection, AutoRotate: c.AutoRotate, ResumeAfter: c.ResumeAfter,
+		// Preserve the chart's clipping distances across nt3d versions. Both
+		// planes must be explicit to keep the perspective far plane finite.
+		Near: c.Distance * (.01 / 3.4), Far: c.Distance * (200 / 3.4),
+	}
 }

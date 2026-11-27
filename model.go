@@ -133,7 +133,15 @@ func (m *Model) RenderMode() RenderMode { return m.renderMode }
 func (m *Model) RequestedRenderMode() RenderMode  { return m.requestedRenderMode }
 func (m *Model) Camera() Camera                   { return m.camera }
 func (m *Model) PictureMode() picture.PictureMode { return m.pic.Mode() }
+
+// SetCamera applies the chart's orbit limits. If the resulting camera placement
+// cannot be represented by the renderer, Err reports why and the old pose stays active.
 func (m *Model) SetCamera(c Camera) tea.Cmd {
+	if err := c.engineCamera().Validate(); err != nil {
+		m.err = err
+		return nil
+	}
+	m.err = nil
 	m.camera = c.valid()
 	clear := m.clearHover()
 	m.wake++

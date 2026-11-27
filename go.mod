@@ -4,17 +4,16 @@ go 1.26.8
 
 require (
 	charm.land/bubbletea/v2 v2.1.1
-	charm.land/lipgloss/v2 v2.0.6
+	charm.land/lipgloss/v2 v2.1.1
 	github.com/charmbracelet/ultraviolet v0.0.0-20261023060817-a45b7c86333f
 	github.com/charmbracelet/x/ansi v0.11.9
-	github.com/lrstanley/bubblezone/v2 v2.0.0
-	golang.org/x/image v0.47.0
-	nimbleterminal.dev/nt3d v0.8.1
-	nimbleterminal.dev/ntpicture v0.1.5
+	github.com/lrstanley/bubblezone/v2 v2.0.1
+	golang.org/x/image v0.48.0
+	nimbleterminal.dev/nt3d v0.13.0
+	nimbleterminal.dev/ntpicture v0.2.0
 )
 
 require (
-	charm.land/bubbles/v2 v2.2.1 // indirect
 	github.com/charmbracelet/colorprofile v0.4.3 // indirect
 	github.com/charmbracelet/x/term v0.2.2 // indirect
 	github.com/charmbracelet/x/termios v0.1.1 // indirect
@@ -23,7 +22,7 @@ require (
 	github.com/clipperhouse/uax29/v2 v2.7.0 // indirect
 	github.com/go-webgpu/goffi v0.6.8 // indirect
 	github.com/go-webgpu/webgpu v0.5.5 // indirect
-	github.com/gogpu/gpucontext v0.31.3 // indirect
+	github.com/gogpu/gpucontext v0.32.0 // indirect
 	github.com/gogpu/gputypes v0.8.2 // indirect
 	github.com/gogpu/naga v0.20.4 // indirect
 	github.com/gogpu/wgpu v0.34.5 // indirect
@@ -31,10 +30,10 @@ require (
 	github.com/mattn/go-runewidth v0.0.31 // indirect
 	github.com/muesli/cancelreader v0.2.2 // indirect
 	github.com/rivo/uniseg v0.4.7 // indirect
-	github.com/xo/terminfo v1.3.0 // indirect
-	golang.org/x/sync v0.24.0 // indirect
-	golang.org/x/sys v0.49.0 // indirect
-	golang.org/x/text v0.43.0 // indirect
-	nimbleterminal.dev/ntcanvas v0.1.4 // indirect
+	github.com/xo/terminfo v1.3.1 // indirect
+	golang.org/x/sync v0.25.0 // indirect
+	golang.org/x/sys v0.50.0 // indirect
+	golang.org/x/text v0.44.0 // indirect
+	nimbleterminal.dev/ntcanvas v0.2.0 // indirect
 	nimbleterminal.dev/ntgpuimage v0.6.0 // indirect
 )

@@ -40,7 +40,7 @@ func TestPictureDiscoveryUsesOwnSessionNotifications(t *testing.T) {
 }
 
 func TestPictureLateDiscoveryAfterProbeTimeout(t *testing.T) {
-	t.Setenv("NTPICTURE_KITTY", "")
+	t.Setenv("NT_KITTY", "")
 	t.Setenv("TERM", "xterm-kitty")
 	noTmux := false
 	session := picture.NewTerminalSession(picture.TerminalOptions{SharedMemory: picture.KittyCapabilityUnsupported, TmuxPassthrough: &noTmux})

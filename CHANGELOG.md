@@ -3,12 +3,33 @@
 Notable changes to [`ntcharts3d`](https://github.com/NimbleMarkets/ntcharts3d) are recorded here. Versions follow Semantic
 Versioning; the API may change during the v0.x series.
 
-## Unreleased
+## [0.4.0] - Unreleased
 
 - Embedded charts can format and wrap hover labels, report datum changes with
   `HoverMsg`, and expose the current pick through `Hover()`.
 - Parents can hide the title and footer, reuse their full text, rebind or
   disable keyboard actions, and control the camera with `Orbit` and `Zoom`.
+- Build the library and gallery against published `nt3d v0.13.0`. Chart camera
+  angles still use `Camera.Alpha` and `Camera.Beta` in degrees. Custom renderers
+  still receive `Frame.Geometry` in series order, and chart materials still use
+  `Material.Unlit`. The adapter preserves the existing field of view and
+  clipping distances.
+- `SetCamera` reports an unrepresentable placement through `Model.Err()` and
+  retains the previous camera. `SetSeriesTexture` rejects engine data maps
+  supplied as color textures before replacing the current material.
+- The `Texture` alias gains the engine's `NRGBAAt(x, y)` and `Sample(uv, repeat)`
+  methods for reading texels and sampling by UV.
+- The browser demo page includes the gallery, multichart dashboard and
+  transport diagnostic with both Go and TinyGo builds.
+
+Applications that also use the engine or set terminal overrides should update
+these names. Existing chart type and method names carry over.
+
+| Before | After |
+| --- | --- |
+| `nt3d.MaxVectors` | `nt3d.MaxArrows` (same 100,000-arrow limit) |
+| `NTPICTURE_KITTY` | `NT_KITTY` (ntpicture v0.2.0) |
+| `NTPICTURE_TMUX_PASSTHROUGH` | `NT_TMUX` (ntpicture v0.2.0) |
 
 ## [0.3.6] - 2026-11-04
 

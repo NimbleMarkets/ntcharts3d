@@ -8,6 +8,7 @@ import (
 	"math"
 	"testing"
 
+	"nimbleterminal.dev/nt3d"
 	nt3dmath "nimbleterminal.dev/nt3d/math"
 )
 
@@ -72,6 +73,16 @@ func TestTexturedSurfaceAndUpdates(t *testing.T) {
 		}
 	}
 	count := samples
+	normal, err := nt3d.NewNormalMap(image.NewRGBA(image.Rect(0, 0, 1, 1)))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if cmd := m.SetSeriesTexture("terrain", normal); cmd != nil || m.Err() == nil {
+		t.Fatal("accepted a normal map as a color texture")
+	}
+	if f := m.frame(); f.TextureRevision != old.TextureRevision || f.Geometry[0].Material.Texture != tex {
+		t.Fatal("invalid texture replacement changed the series")
+	}
 	m.SetSeriesTexture("terrain", next)
 	updated := m.frame()
 	if m.Err() != nil || samples != count || updated.Revision != old.Revision || updated.TextureRevision == old.TextureRevision {

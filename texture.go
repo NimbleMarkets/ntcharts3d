@@ -54,7 +54,6 @@ func NewTexture(src image.Image) (*Texture, error) {
 	}
 	return nt3d.NewTexture(src)
 }
-func validTexture(t *Texture) bool { return t != nil && !t.Bounds().Empty() }
 func cloneMaterial(m *Material) *Material {
 	if m == nil {
 		return nil
@@ -68,8 +67,12 @@ func textured(g Geometry) bool { return g.Material != nil && g.Material.Texture 
 // resampling or rebuilding its mesh. Invalid input leaves the series intact.
 // Execute the returned command after Init. Err reports errors.
 func (m *Model) SetSeriesTexture(name string, texture *Texture) tea.Cmd {
-	if !validTexture(texture) {
+	if texture == nil {
 		m.err = fmt.Errorf("ntcharts3d: invalid texture")
+		return nil
+	}
+	if err := (nt3d.Material{Texture: texture}).Validate(); err != nil {
+		m.err = err
 		return nil
 	}
 	for i, s := range m.series {

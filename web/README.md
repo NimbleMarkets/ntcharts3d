@@ -39,7 +39,7 @@ HTML, styles, and scripts in `web/` are source files. Generated files are ignore
 by Git. Relative asset URLs work at `/` and under `/ntcharts3d/`.
 
 The gallery defaults to Kitty shared memory. All demos use the terminal assets bundled with booba
-v0.12.1. Terminal initialization creates the image registry before Go starts.
+v0.13.0. Terminal initialization creates the image registry before Go starts.
 The chart header reports `Kitty/shm` when frames use shared memory. No local
 ghostty-web checkout or asset overlay is needed.
 
