@@ -94,7 +94,7 @@ The Pages gallery uses Kitty shared memory with the bundled terminal assets.
 ## Dependencies
 
 The library and examples require Go 1.26.8. Dependencies resolve as published
-Go modules: `ntpicture v0.2.0`, `nt3d v0.13.0`, `ntgpuimage v0.6.0`, and
+Go modules: `ntpicture v0.2.0`, `nt3d v0.14.0`, `ntgpuimage v0.6.0`, and
 `ntcanvas v0.2.0`. NTCharts is no longer a dependency.
 
 Run `task deps` to download dependencies for all three modules. Local sibling

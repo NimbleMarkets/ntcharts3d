@@ -3,33 +3,51 @@
 Notable changes to [`ntcharts3d`](https://github.com/NimbleMarkets/ntcharts3d) are recorded here. Versions follow Semantic
 Versioning; the API may change during the v0.x series.
 
-## [0.4.0] - Unreleased
+## [0.4.0] - 2026-11-27
 
-- Embedded charts can format and wrap hover labels, report datum changes with
-  `HoverMsg`, and expose the current pick through `Hover()`.
-- Parents can hide the title and footer, reuse their full text, rebind or
-  disable keyboard actions, and control the camera with `Orbit` and `Zoom`.
-- Build the library and gallery against published `nt3d v0.13.0`. Chart camera
-  angles still use `Camera.Alpha` and `Camera.Beta` in degrees. Custom renderers
-  still receive `Frame.Geometry` in series order, and chart materials still use
-  `Material.Unlit`. The adapter preserves the existing field of view and
-  clipping distances.
-- `SetCamera` reports an unrepresentable placement through `Model.Err()` and
-  retains the previous camera. `SetSeriesTexture` rejects engine data maps
-  supplied as color textures before replacing the current material.
-- The `Texture` alias gains the engine's `NRGBAAt(x, y)` and `Sample(uv, repeat)`
-  methods for reading texels and sampling by UV.
-- The browser demo page includes the gallery, multichart dashboard and
-  transport diagnostic with both Go and TinyGo builds.
+Embedding a 3D chart in a Bubble Tea app is easier in v0.4.0. A parent can show
+details for the hovered datum, reclaim the title and footer rows, and decide
+which keys control the camera. The library now uses **nt3d v0.14.0**. The
+gallery, two-chart dashboard, and transport diagnostic each run in the browser
+with Go or TinyGo, using Booba v0.13.0 and its bundled ntwebterm v0.6.0.
+[Try the demos](https://nimblemarkets.github.io/ntcharts3d/).
 
-Applications that also use the engine or set terminal overrides should update
-these names. Existing chart type and method names carry over.
+<details>
+<summary>Embedding and interaction</summary>
 
-| Before | After |
+- Handle `HoverMsg` when the hovered datum changes or clears. Use `ModelID`
+  to route events in a dashboard, or call `Hover()` to read the current pick.
+- Format a hover label with `Emphasis.Format`. Set `MaxWidth` and `MaxLines`
+  to wrap it across up to four lines.
+- Use `WithChrome` or `SetChrome` to give the title or footer row back to the
+  plot. Read their full text with `Title()` and `Footer()` for use elsewhere.
+- Rebind or disable keyboard actions with `KeyMap`. Call `Orbit` and `Zoom`
+  to drive the camera from the parent.
+
+</details>
+
+<details>
+<summary>Upgrading from v0.3.6</summary>
+
+- Chart cameras still use `Alpha` and `Beta` in degrees. Custom renderers
+  receive `Frame.Geometry` in series order, materials still use `Unlit`, and
+  the chart retains its field of view and clipping distances.
+- Use keyed literals for `Emphasis` and `EmphasisFrame`, which gained fields.
+  The formatter is a function, so code using `==` on `Emphasis` or using it
+  as a map key must use the relevant settings as its comparison or key.
+- `SetCamera` rejects an unrepresentable placement. `SetSeriesTexture` rejects
+  engine data maps supplied as color textures. Both preserve the previous value
+  and report the error through `Model.Err()`.
+- The `Texture` alias gains `NRGBAAt(x, y)` and `Sample(uv, repeat)`.
+  `Palette.At` returns the first stop of a nonempty palette for NaN input.
+
+| If you use | Use in v0.4.0 |
 | --- | --- |
-| `nt3d.MaxVectors` | `nt3d.MaxArrows` (same 100,000-arrow limit) |
-| `NTPICTURE_KITTY` | `NT_KITTY` (ntpicture v0.2.0) |
-| `NTPICTURE_TMUX_PASSTHROUGH` | `NT_TMUX` (ntpicture v0.2.0) |
+| Engine constant `nt3d.MaxVectors` | `nt3d.MaxArrows` (same 100,000-arrow limit) |
+| Kitty override `NTPICTURE_KITTY` | `NT_KITTY` |
+| tmux override `NTPICTURE_TMUX_PASSTHROUGH` | `NT_TMUX` |
+
+</details>
 
 ## [0.3.6] - 2026-11-04
 
@@ -178,6 +196,7 @@ applications.
 - Large scenes may be subsampled in fallback modes. See the
   [API limits](API.md#limits-and-fallback) for details.
 
+[0.4.0]: https://github.com/NimbleMarkets/ntcharts3d/compare/v0.3.6...v0.4.0
 [0.3.6]: https://github.com/NimbleMarkets/ntcharts3d/compare/v0.3.5...v0.3.6
 [0.3.5]: https://github.com/NimbleMarkets/ntcharts3d/compare/v0.3.4...v0.3.5
 [0.3.4]: https://github.com/NimbleMarkets/ntcharts3d/compare/v0.3.3...v0.3.4

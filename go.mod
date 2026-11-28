@@ -9,7 +9,7 @@ require (
 	github.com/charmbracelet/x/ansi v0.11.9
 	github.com/lrstanley/bubblezone/v2 v2.0.1
 	golang.org/x/image v0.48.0
-	nimbleterminal.dev/nt3d v0.13.0
+	nimbleterminal.dev/nt3d v0.14.0
 	nimbleterminal.dev/ntpicture v0.2.0
 )
 
