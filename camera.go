@@ -14,6 +14,9 @@ type Projection = nt3d.Projection
 const (
 	Orthographic = nt3d.Orthographic
 	Perspective  = nt3d.Perspective
+
+	minCameraDistance = .15
+	maxCameraDistance = 100
 )
 
 // Camera uses degrees for Alpha (elevation) and Beta (azimuth). Distance and
@@ -44,7 +47,7 @@ func (c Camera) valid() Camera {
 	if !nt3dmath.IsFinite(c.Distance) || c.Distance <= 0 {
 		c.Distance = 3.4
 	}
-	c.Distance = math.Max(.15, math.Min(100, c.Distance))
+	c.Distance = max(minCameraDistance, min(maxCameraDistance, c.Distance))
 	if !nt3dmath.IsFinite(float64(c.Target.X)) || !nt3dmath.IsFinite(float64(c.Target.Y)) || !nt3dmath.IsFinite(float64(c.Target.Z)) {
 		c.Target = nt3dmath.Vec3{}
 	}

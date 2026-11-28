@@ -4,6 +4,7 @@ package ntcharts3d
 
 import (
 	"image"
+	"math"
 	"slices"
 	"strings"
 	"testing"
@@ -66,6 +67,10 @@ func TestWrappedEmphasisLayout(t *testing.T) {
 	e.Label = "one two three four five"
 	if got := e.labelLines(9); !slices.Equal(got, []string{"one two", "three fo…"}) {
 		t.Fatalf("word wrap = %q", got)
+	}
+	e.Label = " \u2003abcdefgh"
+	if got := e.labelLines(5); !slices.Equal(got, []string{"abcde", "fgh"}) {
+		t.Fatalf("leading whitespace = %q", got)
 	}
 	e.Label = strings.Repeat("a", 29) + "🐋"
 	if got := e.labelLines(40); !slices.Equal(got, []string{first, strings.Repeat("a", 9) + "?"}) {
@@ -178,6 +183,88 @@ func TestChromeLayout(t *testing.T) {
 	if got := m.View().Content; got != " " || m.Title() != strings.Replace(title, "0 data", "1 data", 1) || m.Footer() != footer {
 		t.Fatalf("one-cell chart = %q, title = %q, footer = %q", got, m.Title(), m.Footer())
 	}
+}
+
+func TestCameraSyncPreservesOtherErrors(t *testing.T) {
+	m := New(40, 20)
+	defer m.Close()
+	c := m.Camera()
+	bad := c
+	bad.Target = nt3dmath.Vec3{X: 1e20, Y: 1e20, Z: 1e20}
+	m.SetCamera(bad)
+	m.SetSeries(nil)
+	want := m.Err()
+	if want == nil {
+		t.Fatal("expected rejected series")
+	}
+	m.SetCamera(c)
+	if m.Err() != want || !strings.Contains(m.Title(), want.Error()) {
+		t.Fatal("camera sync lost the current series error")
+	}
+}
+
+func TestZoomFactors(t *testing.T) {
+	m := New(40, 20)
+	defer m.Close()
+	c := m.Camera()
+	c.Distance = 20
+	m.SetCamera(c)
+	hit := &PickMsg{ModelID: m.ID(), Label: "hover"}
+	m.setHover(hit)
+	for _, factor := range []float64{0, -1, math.NaN(), math.Inf(1), math.Inf(-1)} {
+		if cmd := m.Zoom(factor); cmd != nil || m.Camera() != c || m.hover != hit || !m.lastInput.IsZero() {
+			t.Errorf("invalid zoom factor %g changed the chart", factor)
+		}
+	}
+	m.Zoom(math.MaxFloat64)
+	if got := m.Camera().Distance; got != 100 {
+		t.Fatalf("largest finite factor gave distance %g", got)
+	}
+	m.Zoom(math.SmallestNonzeroFloat64)
+	m.Zoom(math.SmallestNonzeroFloat64)
+	if got := m.Camera().Distance; got != .15 {
+		t.Fatalf("smallest finite factor gave distance %g", got)
+	}
+}
+
+func TestCameraInputClearsHover(t *testing.T) {
+	m := New(40, 20)
+	defer m.Close()
+	for _, act := range []func() tea.Cmd{
+		func() tea.Cmd { return m.Orbit(0, 45) },
+		func() tea.Cmd { return m.Zoom(.5) },
+	} {
+		m.setHover(&PickMsg{ModelID: m.ID(), Label: "old hover"})
+		messages := drain(t, m, act())
+		if m.Hover() != nil || strings.Contains(m.Footer(), "old hover") ||
+			len(messages) != 1 || messages[0] != (HoverMsg{ModelID: m.ID()}) {
+			t.Fatalf("after moving camera: hover %+v, messages %+v", m.Hover(), messages)
+		}
+		if messages := drain(t, m, act()); len(messages) != 0 {
+			t.Fatalf("duplicate hover notification: %+v", messages)
+		}
+	}
+}
+
+func TestResizeDropsOldWireframe(t *testing.T) {
+	m := New(40, 20, WithRenderMode(Wireframe))
+	defer m.Close()
+	m.started = true
+	drain(t, m, m.schedule())
+	if m.wire == "" {
+		t.Fatal("expected a rendered wireframe")
+	}
+	cmd := m.SetSize(30, 10)
+	check := func() {
+		t.Helper()
+		lines := strings.Split(m.View().Content, "\n")
+		if len(lines) != 10 {
+			t.Fatalf("resized chart occupies %d rows, want 10", len(lines))
+		}
+	}
+	check()
+	drain(t, m, cmd)
+	check()
 }
 
 func TestCameraKeys(t *testing.T) {

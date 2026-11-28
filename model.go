@@ -134,14 +134,20 @@ func (m *Model) RequestedRenderMode() RenderMode  { return m.requestedRenderMode
 func (m *Model) Camera() Camera                   { return m.camera }
 func (m *Model) PictureMode() picture.PictureMode { return m.pic.Mode() }
 
+type cameraValidationError struct{ error }
+
+func (e cameraValidationError) Unwrap() error { return e.error }
+
 // SetCamera applies the chart's orbit limits. If the resulting camera placement
 // cannot be represented by the renderer, Err reports why and the old pose stays active.
 func (m *Model) SetCamera(c Camera) tea.Cmd {
 	if err := c.engineCamera().Validate(); err != nil {
-		m.err = err
+		m.err = cameraValidationError{err}
 		return nil
 	}
-	m.err = nil
+	if _, ok := m.err.(cameraValidationError); ok {
+		m.err = nil
+	}
 	m.camera = c.valid()
 	clear := m.clearHover()
 	m.wake++
@@ -181,10 +187,7 @@ func (m *Model) SetSize(w, h int) tea.Cmd {
 		return nil
 	}
 	m.width, m.height = w, h
-	if m.chrome.HideTitle || m.chrome.HideFooter {
-		// A cached wireframe has the old dimensions until the next render.
-		m.wire = ""
-	}
+	m.wire = ""
 	return tea.Batch(m.resizePicture(), m.changed(false))
 }
 

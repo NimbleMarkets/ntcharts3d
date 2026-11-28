@@ -120,10 +120,13 @@ func (e *EmphasisFrame) labelLines(available int) []string {
 	}
 	width := min(e.MaxWidth, available)
 	lineLimit := max(1, min(4, e.MaxLines))
-	text := e.Label
 	var lines []string
 	// Leave control characters for displayText to replace.
 	space := func(r rune) bool { return unicode.IsSpace(r) && !unicode.IsControl(r) }
+	text := strings.TrimLeftFunc(e.Label, space)
+	if text == "" {
+		return nil
+	}
 	for len(lines)+1 < lineLimit {
 		lastSpace, end := -1, len(text)
 		n := 0

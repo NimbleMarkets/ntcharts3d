@@ -7,6 +7,7 @@ import (
 	"time"
 
 	tea "charm.land/bubbletea/v2"
+	nt3dmath "nimbleterminal.dev/nt3d/math"
 	picture "nimbleterminal.dev/ntpicture"
 )
 
@@ -82,18 +83,22 @@ func (m *Model) mouse(msg tea.MouseMsg) tea.Cmd {
 func (m *Model) Orbit(dAlpha, dBeta float64) tea.Cmd {
 	m.camera.Alpha += dAlpha
 	m.camera.Beta += dBeta
-	return m.cameraInput()
+	return tea.Batch(m.clearHover(), m.cameraInput())
 }
 
-// Zoom multiplies the camera distance by factor. Values below one zoom in.
+// Zoom multiplies the camera distance by a finite positive factor. Values
+// below one zoom in. Invalid factors leave the chart untouched.
 func (m *Model) Zoom(factor float64) tea.Cmd {
+	if factor <= 0 || !nt3dmath.IsFinite(factor) {
+		return nil
+	}
 	if factor == 1/.9 {
 		// Preserve the original zoom-out step's rounding.
 		m.camera.Distance /= .9
 	} else {
-		m.camera.Distance *= factor
+		m.camera.Distance = max(minCameraDistance, min(maxCameraDistance, m.camera.Distance*factor))
 	}
-	return m.cameraInput()
+	return tea.Batch(m.clearHover(), m.cameraInput())
 }
 
 func (m *Model) cameraInput() tea.Cmd {

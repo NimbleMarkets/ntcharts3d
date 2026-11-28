@@ -142,6 +142,10 @@ func TestStaleGPUFailureDemotesBeforeScheduling(t *testing.T) {
 	if frame.seq != m.seq || frame.renderMode != Software || frame.err != nil || frame.frame == nil {
 		t.Fatalf("next frame did not render successfully in software: %+v", frame)
 	}
+	m.SetCamera(m.Camera())
+	if m.Err() != msg.err || !strings.Contains(m.Title(), msg.err.Error()) {
+		t.Fatal("camera sync lost the GPU fallback error")
+	}
 }
 
 func TestSlowSoftwareFallbackPreservesRequestedMode(t *testing.T) {
