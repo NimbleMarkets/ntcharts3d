@@ -1,8 +1,11 @@
 const status = document.querySelector('#status');
 let terminal;
-let failed = false;
+function ended() {
+  status.textContent = 'Demo ended. Reload to restart.';
+  status.hidden = false;
+}
 function fail(error) {
-  failed = true;
+  if (terminal) terminal.onStatusChange = null;
   console.error(error);
   status.textContent = `The demo could not start.\n${error.message || error}\nReload this page to try again.`;
   status.hidden = false;
@@ -22,13 +25,26 @@ try {
   // Terminal initialization creates the Kitty shared-memory registry.
   await terminal.init();
   let exitCode = 0;
-  go.exit = code => { exitCode = code; };
-  go.run(result.instance).then(code => {
-    if (code || exitCode) fail(new Error(`Program exited with code ${code || exitCode}.`));
-  }).catch(fail);
+  go.exit = code => {
+    exitCode = code;
+    // Stock Go can leave a scheduler timeout armed after main returns.
+    const timers = go._scheduledTimeouts;
+    if (timers) {
+      for (const timer of timers.values()) clearTimeout(timer);
+      timers.clear();
+    }
+  };
+  terminal.onStatusChange = state => {
+    // TinyGo can finish the Bubble Tea session before its run promise settles.
+    if (state === 'disconnected' && window.bubbletea_exited) ended();
+  };
+  const running = go.run(result.instance);
+  status.hidden = true;
   terminal.connectWasm();
-  if (!failed) status.hidden = true;
   terminal.focus();
+  const code = await running;
+  if (code || exitCode) throw new Error(`Program exited with code ${code || exitCode}.`);
+  ended();
 } catch (error) {
   fail(error);
 }
