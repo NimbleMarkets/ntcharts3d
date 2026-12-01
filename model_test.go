@@ -269,8 +269,8 @@ func TestMousePickAndOrbit(t *testing.T) {
 	beta := m.camera.Beta
 	m.mouse(tea.MouseClickMsg{X: 20, Y: 11, Button: tea.MouseLeft})
 	m.mouse(tea.MouseMotionMsg{X: 23, Y: 11, Button: tea.MouseLeft})
-	if m.camera.Beta == beta {
-		t.Fatal("drag did not orbit")
+	if got := m.camera.Beta - beta; got != -6 {
+		t.Fatalf("a drag 3 columns right changed Beta by %g, want -6", got)
 	}
 	if m.mouse(tea.MouseReleaseMsg{X: 23, Y: 11, Button: tea.MouseLeft}) != nil {
 		t.Fatal("drag emitted click")

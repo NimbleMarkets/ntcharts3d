@@ -60,17 +60,36 @@ func (c Camera) valid() Camera {
 	return c
 }
 
+// sceneReach is how far normalized geometry lies from the origin at most:
+// the corner of the two-unit cube it is fitted to.
+const sceneReach = 1.7320508
+
+// eyeDistance is how far the engine's eye sits from the target, and reach how
+// far the scene can lie from the target. A perspective eye is at Distance. An
+// orthographic view takes only its scale from Distance, so once Distance would
+// bring the eye into the scene the eye is held outside it: zooming in then
+// never walks a clipping plane through the scene. Further out the eye stays at
+// Distance, which keeps those pictures exactly as they were.
+func (c Camera) eyeDistance() (eye, reach float64) {
+	reach = math.Sqrt(float64(c.Target.Dot(c.Target))) + sceneReach
+	if c.Projection == Orthographic && c.Distance < reach*1.01 {
+		return reach * 1.5, reach
+	}
+	return c.Distance, reach
+}
+
 func (c Camera) basis() (eye, right, up, forward nt3dmath.Vec3) {
 	c = c.valid()
+	d, _ := c.eyeDistance()
 	a, b := c.Alpha*math.Pi/180, c.Beta*math.Pi/180
-	eye = c.Target.Add(nt3dmath.Vec3{X: float32(c.Distance * math.Cos(a) * math.Cos(b)), Y: float32(c.Distance * math.Cos(a) * math.Sin(b)), Z: float32(c.Distance * math.Sin(a))})
+	eye = c.Target.Add(nt3dmath.Vec3{X: float32(d * math.Cos(a) * math.Cos(b)), Y: float32(d * math.Cos(a) * math.Sin(b)), Z: float32(d * math.Sin(a))})
 	forward = c.Target.Sub(eye).Normalize()
 	right = forward.Cross(nt3dmath.Vec3{Z: 1}).Normalize()
 	up = right.Cross(forward)
 	return
 }
 
-func (c Camera) Matrix(aspect float32) nt3dmath.Mat4 { return c.engineCamera().Matrix(aspect) }
+func (c Camera) Matrix(aspect float32) nt3dmath.Mat4 { return c.engineCamera(aspect).Matrix(aspect) }
 
 // RayFromCell returns a ray through a cell center, accounting for cell dimensions.
 func (c Camera) RayFromCell(x, y, cols, rows, cellW, cellH int) nt3dmath.Ray {
@@ -78,18 +97,35 @@ func (c Camera) RayFromCell(x, y, cols, rows, cellW, cellH int) nt3dmath.Ray {
 }
 
 func (c Camera) ray(x, y float32, cols, rows, cw, ch int) nt3dmath.Ray {
-	return c.engineCamera().RayFromPixel(x*float32(cw), y*float32(ch), cols*cw, rows*ch)
+	aspect := float32(1)
+	if cols >= 1 && rows >= 1 && cw >= 1 && ch >= 1 {
+		aspect = float32(cols*cw) / float32(rows*ch)
+	}
+	return c.engineCamera(aspect).RayFromPixel(x*float32(cw), y*float32(ch), cols*cw, rows*ch)
 }
 
 // Map fields explicitly so added engine camera features do not couple the
-// chart's public orbit-camera layout to the engine's struct layout.
-func (c Camera) engineCamera() nt3d.Camera {
+// chart's public orbit-camera layout to the engine's struct layout. The
+// aspect is the viewport's width over its height.
+func (c Camera) engineCamera(aspect float32) nt3d.Camera {
 	c = c.valid()
-	return nt3d.Camera{
+	e := nt3d.Camera{
 		Elevation: c.Alpha, Azimuth: c.Beta, Distance: c.Distance, Target: c.Target,
 		Projection: c.Projection, AutoRotate: c.AutoRotate, ResumeAfter: c.ResumeAfter,
 		// Preserve the chart's clipping distances across nt3d versions. Both
 		// planes must be explicit to keep the perspective far plane finite.
 		Near: c.Distance * (.01 / 3.4), Far: c.Distance * (200 / 3.4),
 	}
+	if eye, reach := c.eyeDistance(); eye != c.Distance {
+		// The engine sizes an orthographic view from its eye's distance, so
+		// state the size the chart's distance means, and fit the planes
+		// around the scene rather than the eye.
+		if aspect <= 0 {
+			aspect = 1
+		}
+		h := float32(c.Distance * .5)
+		e.Distance, e.Xmag, e.Ymag = eye, float64(h*aspect), float64(h)
+		e.Near, e.Far = eye-reach*1.4, eye+reach*1.4
+	}
+	return e
 }

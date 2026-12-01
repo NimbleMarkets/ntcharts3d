@@ -197,6 +197,37 @@ its hints to match. Parents can also call `Orbit(dAlpha, dBeta)` in degrees or
 `Zoom(factor)` to multiply the camera distance. Return the resulting command
 from the parent's update, just as for `SetCamera`.
 
+A drag and the orbit controls follow two conventions. A drag moves the scene
+with the pointer: dragging right turns the scene to the right, lowering the
+azimuth by 2° a column, and dragging down turns it down, raising the elevation
+by 2° a row. The orbit keys and `Orbit(dAlpha, dBeta)` move the camera: `l` or
+the right arrow is `Orbit(0, 5)`, which raises the azimuth.
+
+`Interaction` sets the wheel's zoom step and the camera's distance limits. Pass
+it to `WithInteraction` or change it with `SetInteraction`. The zero value keeps
+the defaults.
+
+```go
+chart := ntcharts3d.New(58, 20, ntcharts3d.WithInteraction(ntcharts3d.Interaction{
+    WheelStep:   0.97, // a gentler step for trackpads; the default is 0.9
+    MinDistance: 1.05, // the default range is 0.15 to 100
+    MaxDistance: 5,
+}))
+```
+
+`WheelStep` multiplies the distance for one wheel event toward the scene and
+divides it for one away. It must be above 0 and below 1. The `+` and `-` keys
+keep their step of 0.9. The limits apply to the wheel, the zoom keys, `Zoom`,
+and `SetCamera`, and `SetInteraction` moves a camera outside new limits to the
+nearer one. Each limit must lie within 0.15 to 100, with the minimum no greater
+than the maximum. Invalid settings are reported by `Err()` and change nothing.
+`Interaction()` returns the settings in use.
+
+In orthographic projection, zooming changes only the scale of the view (its
+half-height is `Distance × 0.5`) and never clips the scene. In perspective the
+camera really is `Distance` from its target, and the near plane lies at 0.3% of
+that distance, so geometry closer to the camera than that is cut away.
+
 Hovering draws a ring around a point or an outline around a bar and shows its
 details in the footer. With `Emphasis.ShowLabel`, the chart also draws a label
 inside the plot. Set `Emphasis.Format` to choose its text from the `PickMsg`.

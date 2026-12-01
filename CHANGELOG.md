@@ -5,6 +5,22 @@ Versioning; the API may change during the v0.x series.
 
 ## Unreleased
 
+- **Behavior change: a horizontal drag now turns the scene with the pointer.**
+  Dragging right used to move the camera right, so the scene slid left under
+  the pointer. It now lowers the azimuth by 2° a column, matching the vertical
+  drag and the shift-drag pan. The orbit keys and `Orbit` are unchanged: they
+  move the camera.
+- Set the wheel's zoom step and the camera's distance limits with
+  `WithInteraction` or `SetInteraction`. `Interaction{}` keeps the defaults: a
+  step of 0.9 and distances from 0.15 to 100. The limits also apply to the zoom
+  keys, `Zoom`, and `SetCamera`.
+- Fixed: zooming in on an orthographic view no longer clips the scene. The
+  camera's distance used to place the eye and its near plane as well as set the
+  scale, so geometry facing the camera was cut away below a distance of about
+  its own radius. Orthographic pictures at a distance of 1.75 or more, with the
+  target at the origin, are byte-identical to before. Nearer than that, where
+  the old camera could clip, lit surfaces can differ by one step in a color
+  channel.
 - Update to `nt3d v0.15.0`, `ntpicture v0.3.1`, `ntcanvas v0.3.1`,
   `ntgpuimage v0.7.0`, `charm.land/bubbletea/v2 v2.3.0`, and
   `golang.org/x/image v0.49.0`. Both browser examples now use

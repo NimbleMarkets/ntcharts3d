@@ -28,6 +28,7 @@ type Model struct {
 	grid                         Grid
 	emphasis                     Emphasis
 	chrome                       Chrome
+	interaction                  Interaction
 	keys                         map[string]keyAction
 	keyHints                     string
 	transport                    string
@@ -90,6 +91,7 @@ func New(width, height int, opts ...Option) *Model {
 	for _, o := range opts {
 		o(m)
 	}
+	m.limitDistance()
 	if m.session == nil {
 		m.session = picture.NewTerminalSession(picture.TerminalOptions{})
 		m.ownSession = true
@@ -138,10 +140,10 @@ type cameraValidationError struct{ error }
 
 func (e cameraValidationError) Unwrap() error { return e.error }
 
-// SetCamera applies the chart's orbit limits. If the resulting camera placement
+// SetCamera applies the chart's orbit and distance limits. If the resulting camera placement
 // cannot be represented by the renderer, Err reports why and the old pose stays active.
 func (m *Model) SetCamera(c Camera) tea.Cmd {
-	if err := c.engineCamera().Validate(); err != nil {
+	if err := c.engineCamera(1).Validate(); err != nil {
 		m.err = cameraValidationError{err}
 		return nil
 	}
@@ -149,6 +151,7 @@ func (m *Model) SetCamera(c Camera) tea.Cmd {
 		m.err = nil
 	}
 	m.camera = c.valid()
+	m.limitDistance()
 	clear := m.clearHover()
 	m.wake++
 	return tea.Batch(clear, m.cameraChanged())

@@ -3,6 +3,7 @@
 package ntcharts3d
 
 import (
+	"fmt"
 	"math"
 	"time"
 
@@ -41,10 +42,10 @@ func (m *Model) mouse(msg tea.MouseMsg) tea.Cmd {
 		if !inside {
 			return nil
 		}
-		if event.Button == tea.MouseWheelUp {
-			m.camera.Distance *= .9
+		if step := m.interaction.wheelStep(); event.Button == tea.MouseWheelUp {
+			m.camera.Distance *= step
 		} else {
-			m.camera.Distance /= .9
+			m.camera.Distance /= step
 		}
 	case tea.MouseMotionMsg:
 		if m.drag {
@@ -63,7 +64,9 @@ func (m *Model) mouse(msg tea.MouseMsg) tea.Cmd {
 				}
 				m.camera.Target = m.camera.Target.Add(r.Scale(-float32(dx*cw) * h / float32((m.plotHeight())*ch)).Add(u.Scale(float32(dy) * h / float32(m.plotHeight()))))
 			} else {
-				m.camera.Beta += float64(dx) * 2
+				// The scene follows the pointer on both axes: the camera
+				// moves against a horizontal drag and with a vertical one.
+				m.camera.Beta -= float64(dx) * 2
 				m.camera.Alpha += float64(dy) * 2
 			}
 		} else {
@@ -96,13 +99,15 @@ func (m *Model) Zoom(factor float64) tea.Cmd {
 		// Preserve the original zoom-out step's rounding.
 		m.camera.Distance /= .9
 	} else {
-		m.camera.Distance = max(minCameraDistance, min(maxCameraDistance, m.camera.Distance*factor))
+		lo, hi := m.interaction.distances()
+		m.camera.Distance = max(lo, min(hi, m.camera.Distance*factor))
 	}
 	return tea.Batch(m.clearHover(), m.cameraInput())
 }
 
 func (m *Model) cameraInput() tea.Cmd {
 	m.camera = m.camera.valid()
+	m.limitDistance()
 	m.lastInput = time.Now()
 	return m.cameraChanged()
 }
@@ -112,4 +117,97 @@ func (m *Model) togglePicture() tea.Cmd {
 		return m.pic.SetMode(picture.PictureGlyph)
 	}
 	return m.pic.SetMode(picture.PictureAuto)
+}
+
+// Interaction tunes how input moves the camera. The zero value keeps the
+// defaults: a wheel step of 0.9 and distances from 0.15 to 100.
+type Interaction struct {
+	// WheelStep multiplies the camera distance for one wheel event toward the
+	// scene, and divides it for one away. It must be above 0 and below 1; zero
+	// means 0.9. The zoom keys keep their own step of 0.9.
+	WheelStep float64
+	// MinDistance and MaxDistance limit the camera distance wherever the chart
+	// changes or accepts one: the wheel, the zoom keys, Zoom, and SetCamera.
+	// Each must lie within 0.15 to 100; zero means that end of the range.
+	MinDistance, MaxDistance float64
+}
+
+func (i Interaction) validate() error {
+	if i.WheelStep != 0 && !(i.WheelStep > 0 && i.WheelStep < 1) {
+		return fmt.Errorf("ntcharts3d: wheel step %g is not above 0 and below 1", i.WheelStep)
+	}
+	for _, d := range []float64{i.MinDistance, i.MaxDistance} {
+		if d != 0 && !(d >= minCameraDistance && d <= maxCameraDistance) {
+			return fmt.Errorf("ntcharts3d: distance limit %g is outside %g to %g", d, minCameraDistance, float64(maxCameraDistance))
+		}
+	}
+	if lo, hi := i.distances(); lo > hi {
+		return fmt.Errorf("ntcharts3d: minimum distance %g is above the maximum %g", lo, hi)
+	}
+	return nil
+}
+
+func (i Interaction) distances() (lo, hi float64) {
+	lo, hi = minCameraDistance, maxCameraDistance
+	if i.MinDistance != 0 {
+		lo = i.MinDistance
+	}
+	if i.MaxDistance != 0 {
+		hi = i.MaxDistance
+	}
+	return lo, hi
+}
+
+func (i Interaction) wheelStep() float64 {
+	if i.WheelStep != 0 {
+		return i.WheelStep
+	}
+	return .9
+}
+
+type interactionError struct{ error }
+
+func (e interactionError) Unwrap() error { return e.error }
+
+// WithInteraction sets the wheel step and camera distance limits. Invalid
+// settings are reported by Err and leave the defaults in place.
+func WithInteraction(i Interaction) Option {
+	return func(m *Model) {
+		if err := i.validate(); err != nil {
+			m.err = interactionError{err}
+			return
+		}
+		m.interaction = i
+	}
+}
+
+// Interaction returns the settings last accepted.
+func (m *Model) Interaction() Interaction { return m.interaction }
+
+// SetInteraction changes the wheel step and camera distance limits. A camera
+// outside new limits moves to the nearer one. Invalid settings are reported
+// by Err and change nothing.
+func (m *Model) SetInteraction(i Interaction) tea.Cmd {
+	if err := i.validate(); err != nil {
+		m.err = interactionError{err}
+		return nil
+	}
+	if _, ok := m.err.(interactionError); ok {
+		m.err = nil
+	}
+	m.interaction = i
+	if !m.limitDistance() {
+		return nil
+	}
+	return tea.Batch(m.clearHover(), m.cameraChanged())
+}
+
+// limitDistance holds the camera within the chart's distance limits and
+// reports whether that moved it.
+func (m *Model) limitDistance() bool {
+	lo, hi := m.interaction.distances()
+	d := max(lo, min(hi, m.camera.Distance))
+	moved := d != m.camera.Distance
+	m.camera.Distance = d
+	return moved
 }
