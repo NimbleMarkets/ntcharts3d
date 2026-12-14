@@ -71,7 +71,8 @@ const sceneReach = 1.7320508
 // never walks a clipping plane through the scene. Further out the eye stays at
 // Distance, which keeps those pictures exactly as they were.
 func (c Camera) eyeDistance() (eye, reach float64) {
-	reach = math.Sqrt(float64(c.Target.Dot(c.Target))) + sceneReach
+	tx, ty, tz := float64(c.Target.X), float64(c.Target.Y), float64(c.Target.Z)
+	reach = math.Sqrt(tx*tx+ty*ty+tz*tz) + sceneReach
 	if c.Projection == Orthographic && c.Distance < reach*1.01 {
 		return reach * 1.5, reach
 	}
@@ -89,7 +90,17 @@ func (c Camera) basis() (eye, right, up, forward nt3dmath.Vec3) {
 	return
 }
 
-func (c Camera) Matrix(aspect float32) nt3dmath.Mat4 { return c.engineCamera(aspect).Matrix(aspect) }
+func validAspect(aspect float32) float32 {
+	if !validFloat(aspect) || aspect < 1e-4 || aspect > 1e4 {
+		return 1
+	}
+	return aspect
+}
+
+func (c Camera) Matrix(aspect float32) nt3dmath.Mat4 {
+	aspect = validAspect(aspect)
+	return c.engineCamera(aspect).Matrix(aspect)
+}
 
 // RayFromCell returns a ray through a cell center, accounting for cell dimensions.
 func (c Camera) RayFromCell(x, y, cols, rows, cellW, cellH int) nt3dmath.Ray {
@@ -120,9 +131,7 @@ func (c Camera) engineCamera(aspect float32) nt3d.Camera {
 		// The engine sizes an orthographic view from its eye's distance, so
 		// state the size the chart's distance means, and fit the planes
 		// around the scene rather than the eye.
-		if aspect <= 0 {
-			aspect = 1
-		}
+		aspect = validAspect(aspect)
 		h := float32(c.Distance * .5)
 		e.Distance, e.Xmag, e.Ymag = eye, float64(h*aspect), float64(h)
 		e.Near, e.Far = eye-reach*1.4, eye+reach*1.4

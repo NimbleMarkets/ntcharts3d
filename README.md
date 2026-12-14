@@ -72,6 +72,7 @@ repository root. `task` builds the library and native examples into `bin/`.
 | `task deps` | Download dependencies for all three modules |
 | `task ci` | Check formatting, modules, race tests, vet, and native/WASM builds |
 | `task test-gpu` | Run hardware GPU tests without the race detector |
+| `task bench` / `task fuzz` | Run chart/terminal benchmarks or fuzz targets |
 | `task gallery -- -render-mode software` | Run the gallery with flags |
 | `task multichart -- -render-mode software` | Run two charts sharing terminal discovery |
 | `task transport -- -medium shm` | Run the transport diagnostic with flags |

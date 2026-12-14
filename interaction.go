@@ -62,7 +62,11 @@ func (m *Model) mouse(msg tea.MouseMsg) tea.Cmd {
 				if m.camera.Projection == Perspective {
 					h *= float32(2 * math.Tan(math.Pi/8))
 				}
-				m.camera.Target = m.camera.Target.Add(r.Scale(-float32(dx*cw) * h / float32((m.plotHeight())*ch)).Add(u.Scale(float32(dy) * h / float32(m.plotHeight()))))
+				next := m.camera
+				next.Target = next.Target.Add(r.Scale(-float32(dx) * float32(cw) * h / float32(m.plotHeight()*ch)).Add(u.Scale(float32(dy) * h / float32(m.plotHeight()))))
+				if next.engineCamera(1).Validate() == nil {
+					m.camera.Target = next.Target
+				}
 			} else {
 				// The scene follows the pointer on both axes: the camera
 				// moves against a horizontal drag and with a vertical one.

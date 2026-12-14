@@ -227,9 +227,14 @@ func layoutAxes(f Frame, width, height, charWidth, charHeight int, reserved []im
 // clipAxisSegment clips in screen space before rasterizing, keeping work bounded
 // when zooming or panning pushes an endpoint far outside the viewport.
 func clipAxisSegment(s axisSegment, width, height int) (axisSegment, bool) {
-	dx, dy := s.b.x-s.a.x, s.b.y-s.a.y
-	lo, hi := float32(0), float32(1)
-	for _, p := range [][2]float32{{-dx, s.a.x}, {dx, float32(width-1) - s.a.x}, {-dy, s.a.y}, {dy, float32(height-1) - s.a.y}} {
+	if width < 1 || height < 1 || !validFloat(s.a.x, s.a.y, s.b.x, s.b.y) {
+		return s, false
+	}
+	ax, ay := float64(s.a.x), float64(s.a.y)
+	dx, dy := float64(s.b.x)-ax, float64(s.b.y)-ay
+	maxX, maxY := float64(width-1), float64(height-1)
+	lo, hi := 0.0, 1.0
+	for _, p := range [][2]float64{{-dx, ax}, {dx, maxX - ax}, {-dy, ay}, {dy, maxY - ay}} {
 		if p[0] == 0 {
 			if p[1] < 0 {
 				return s, false
@@ -246,9 +251,9 @@ func clipAxisSegment(s axisSegment, width, height int) (axisSegment, bool) {
 			return s, false
 		}
 	}
-	a := s.a
-	s.a = axisPoint{a.x + lo*dx, a.y + lo*dy}
-	s.b = axisPoint{a.x + hi*dx, a.y + hi*dy}
+	clamp := func(v, limit float64) float32 { return float32(max(0, min(limit, v))) }
+	s.a = axisPoint{clamp(ax+lo*dx, maxX), clamp(ay+lo*dy, maxY)}
+	s.b = axisPoint{clamp(ax+hi*dx, maxX), clamp(ay+hi*dy, maxY)}
 	return s, true
 }
 

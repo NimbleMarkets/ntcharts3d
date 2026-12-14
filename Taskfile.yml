@@ -75,8 +75,16 @@ tasks:
   fuzz:
     desc: Run each fuzz target in turn; set FUZZTIME (default 30s)
     cmds:
-      - for: [FuzzNumericTicks, FuzzDisplayText, FuzzPaletteAt, FuzzClip, FuzzModelRender]
+      - for: [FuzzNumericTicks, FuzzDisplayText, FuzzPaletteAt, FuzzClip, FuzzClipPrimitives, FuzzEmphasisLabelLines, FuzzCameraAndInteraction, FuzzModelRender, FuzzSurfaceBarsVectors, FuzzUpdateMessages]
         cmd: go test -mod=readonly -run '^$' -fuzz '^{{.ITEM}}$' -fuzztime {{.FUZZTIME | default "30s"}} .
+
+  bench:
+    desc: Run chart compilation, framing, picking, rendering, and terminal screen benchmarks; set BENCH and BENCHTIME (default 200ms)
+    vars:
+      BENCH: '{{.BENCH | default "^Benchmark(SeriesCompile|FrameBuild|Pick|RenderModes|TerminalScreenRender|NewTexture)"}}'
+      BENCHTIME: '{{.BENCHTIME | default "200ms"}}'
+    cmds:
+      - go test -mod=readonly -run '^$' -bench '{{.BENCH}}' -benchmem -benchtime '{{.BENCHTIME}}' .
 
   vet:
     desc: Run go vet in all modules
