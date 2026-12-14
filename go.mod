@@ -3,17 +3,18 @@ module github.com/NimbleMarkets/ntcharts3d
 go 1.26.8
 
 require (
-	charm.land/bubbletea/v2 v2.1.1
+	charm.land/bubbletea/v2 v2.3.0
 	charm.land/lipgloss/v2 v2.1.1
-	github.com/charmbracelet/ultraviolet v0.0.0-20261023060817-a45b7c86333f
-	github.com/charmbracelet/x/ansi v0.11.9
+	github.com/charmbracelet/ultraviolet v0.0.0-20261204153200-39a299002c94
+	github.com/charmbracelet/x/ansi v0.12.0
 	github.com/lrstanley/bubblezone/v2 v2.0.1
-	golang.org/x/image v0.48.0
-	nimbleterminal.dev/nt3d v0.14.0
-	nimbleterminal.dev/ntpicture v0.2.0
+	golang.org/x/image v0.49.0
+	nimbleterminal.dev/nt3d v0.15.0
+	nimbleterminal.dev/ntpicture v0.3.1
 )
 
 require (
+	github.com/bits-and-blooms/bitset v1.30.0 // indirect
 	github.com/charmbracelet/colorprofile v0.4.3 // indirect
 	github.com/charmbracelet/x/term v0.2.2 // indirect
 	github.com/charmbracelet/x/termios v0.1.1 // indirect
@@ -22,18 +23,22 @@ require (
 	github.com/clipperhouse/uax29/v2 v2.7.0 // indirect
 	github.com/go-webgpu/goffi v0.6.8 // indirect
 	github.com/go-webgpu/webgpu v0.5.5 // indirect
-	github.com/gogpu/gpucontext v0.32.0 // indirect
-	github.com/gogpu/gputypes v0.8.2 // indirect
-	github.com/gogpu/naga v0.20.4 // indirect
-	github.com/gogpu/wgpu v0.34.5 // indirect
+	github.com/gogpu/gpucontext v0.32.1 // indirect
+	github.com/gogpu/gputypes v0.9.2 // indirect
+	github.com/gogpu/naga v0.22.8 // indirect
+	github.com/gogpu/wgpu v0.35.7 // indirect
 	github.com/lucasb-eyer/go-colorful v1.4.1 // indirect
-	github.com/mattn/go-runewidth v0.0.31 // indirect
+	github.com/mattn/go-runewidth v0.0.33 // indirect
 	github.com/muesli/cancelreader v0.2.2 // indirect
-	github.com/rivo/uniseg v0.4.7 // indirect
+	github.com/rivo/uniseg v0.4.8-0.20261110175422-3a370411ca06 // indirect
 	github.com/xo/terminfo v1.3.1 // indirect
 	golang.org/x/sync v0.25.0 // indirect
-	golang.org/x/sys v0.50.0 // indirect
-	golang.org/x/text v0.44.0 // indirect
-	nimbleterminal.dev/ntcanvas v0.2.0 // indirect
-	nimbleterminal.dev/ntgpuimage v0.6.0 // indirect
+	golang.org/x/sys v0.51.0 // indirect
+	golang.org/x/text v0.45.0 // indirect
+	nimbleterminal.dev/ntcanvas v0.3.1 // indirect
+	nimbleterminal.dev/ntgpuimage v0.7.0 // indirect
 )
+
+replace github.com/charmbracelet/ultraviolet => github.com/neomantra/ultraviolet v0.0.0-20261214174418-9b407e825b29
+
+replace github.com/gogpu/wgpu => github.com/neomantra/wgpu v0.0.0-20261213223344-84bcc0aa131c

@@ -3,6 +3,15 @@
 Notable changes to [`ntcharts3d`](https://github.com/NimbleMarkets/ntcharts3d) are recorded here. Versions follow Semantic
 Versioning; the API may change during the v0.x series.
 
+## Unreleased
+
+- Update to `nt3d v0.15.0`, `ntpicture v0.3.1`, `ntcanvas v0.3.1`,
+  `ntgpuimage v0.7.0`, `charm.land/bubbletea/v2 v2.3.0`, and
+  `golang.org/x/image v0.49.0`. Both browser examples now use
+  `nimbleterminal.dev/booba v0.14.0` without a Bubble Tea `replace`, and all
+  modules pin `neomantra/ultraviolet` (`9b407e825b29`) for terminal rendering
+  performance alongside `neomantra/wgpu` (`84bcc0aa131c`).
+
 ## [0.4.0] - 2026-11-27
 
 Embedding a 3D chart in a Bubble Tea app is easier in v0.4.0. A parent can show
