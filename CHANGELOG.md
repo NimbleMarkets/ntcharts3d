@@ -27,6 +27,7 @@ Versioning; the API may change during the v0.x series.
   `nimbleterminal.dev/booba v0.14.0` without a Bubble Tea `replace`, and all
   modules pin `neomantra/ultraviolet` (`9b407e825b29`) for terminal rendering
   performance alongside `neomantra/wgpu` (`84bcc0aa131c`).
+- Build the demo site with TinyGo 0.45.0.
 
 ## [0.4.0] - 2026-11-27
 

@@ -11,8 +11,11 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"strconv"
 	"strings"
 )
+
+const minTinyGoVersion = "0.45.0"
 
 type buildInfo struct {
 	Compiler string `json:"compiler"`
@@ -49,6 +52,9 @@ func build(out, tinygo string) error {
 	}
 	tinyVersion, err := output(tinygo, "version")
 	if err != nil {
+		return err
+	}
+	if err := checkTinyGoVersion(tinyVersion); err != nil {
 		return err
 	}
 	if err := os.MkdirAll(out, 0755); err != nil {
@@ -134,6 +140,46 @@ func run(dir string, env []string, name string, args ...string) error {
 	cmd.Stderr = os.Stderr
 	return cmd.Run()
 }
+func checkTinyGoVersion(versionLine string) error {
+	fields := strings.Fields(versionLine)
+	if len(fields) < 3 || fields[0] != "tinygo" || fields[1] != "version" {
+		return fmt.Errorf("ntcharts3d requires a TinyGo release of %s or newer; got %q", minTinyGoVersion, versionLine)
+	}
+	ver, ok := parseReleaseVersion(fields[2])
+	if !ok {
+		return fmt.Errorf("ntcharts3d requires a TinyGo release of %s or newer, not %s", minTinyGoVersion, fields[2])
+	}
+	minVer, _ := parseReleaseVersion(minTinyGoVersion)
+	if ver[0] < minVer[0] || (ver[0] == minVer[0] && (ver[1] < minVer[1] || (ver[1] == minVer[1] && ver[2] < minVer[2]))) {
+		return fmt.Errorf("ntcharts3d requires TinyGo %s or newer, not %s", minTinyGoVersion, fields[2])
+	}
+	return nil
+}
+
+func parseReleaseVersion(s string) ([3]int, bool) {
+	var out [3]int
+	parts := strings.Split(s, ".")
+	if len(parts) != 3 {
+		return out, false
+	}
+	for i, part := range parts {
+		if part == "" {
+			return out, false
+		}
+		for j := 0; j < len(part); j++ {
+			if part[j] < '0' || part[j] > '9' {
+				return out, false
+			}
+		}
+		n, err := strconv.Atoi(part)
+		if err != nil {
+			return out, false
+		}
+		out[i] = n
+	}
+	return out, true
+}
+
 func copyFile(src, dst string) error {
 	data, err := os.ReadFile(src)
 	if err != nil {

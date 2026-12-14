@@ -10,7 +10,7 @@ binary with its matching `wasm_exec.js`. Links such as
 `?demo=multichart&compiler=tinygo` preserve both choices. The existing
 `go/` and `tinygo/` full-screen URLs still open the gallery.
 
-Install [TinyGo 0.44.0](https://tinygo.org/getting-started/install/), then run
+Install [TinyGo 0.45.0](https://tinygo.org/getting-started/install/), then run
 from the repository root:
 
 ```sh
@@ -25,8 +25,8 @@ Open http://localhost:8768. To use a TinyGo executable outside PATH:
 task build-wasm-site TINYGO=/path/to/tinygo
 ```
 
-The build task selects Go 1.26.8 for both compilers. With Go 1.27.1, TinyGo
-0.43.0 fails to compile `hash/maphash`, which ultraviolet imports: Go 1.27's
+The build task selects Go 1.26.8 for both compilers. With Go 1.27, TinyGo
+0.45.0 fails to compile `internal/runtime/maps`: Go 1.27's
 map runtime uses `internal/abi` names that TinyGo's copy lacks (tinygo#5684).
 The WASM gallery
 uses `tea.WithoutSignalHandler()` for TinyGo's browser signal limitation.
