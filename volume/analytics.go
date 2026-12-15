@@ -2,6 +2,8 @@ package volume
 
 import "math"
 
+// Stats summarizes the valid samples of a selection. Volume is their count
+// times the volume of one cell.
 type Stats struct {
 	Count                          int
 	Mean, StdDev, Min, Max, Volume float64
@@ -9,34 +11,38 @@ type Stats struct {
 
 // Statistics uses population variance. Volume is in cubed world units.
 func (f Field) Statistics(m Mask) (Stats, error) {
-	return f.statistics(m, nil)
-}
-
-func (f Field) statistics(m Mask, include func(int) bool) (Stats, error) {
-	var s Stats
-	var sum float64
-	err := f.each(m, func(i int, x float64) {
-		if include != nil && !include(i) {
-			return
-		}
-		if s.Count == 0 {
-			s.Min = x
-			s.Max = x
-		}
-		s.Count++
-		s.Min = min(s.Min, x)
-		s.Max = max(s.Max, x)
-		delta := x - s.Mean
-		s.Mean += delta / float64(s.Count)
-		sum += delta * (x - s.Mean)
-	})
-	if err != nil {
+	var s tally
+	if err := f.each(m, func(_ int, x float64) { s.add(x) }); err != nil {
 		return Stats{}, err
 	}
+	return s.stats(f.Grid)
+}
+
+// tally accumulates statistics one sample at a time.
+type tally struct {
+	Stats
+	sum float64
+}
+
+func (s *tally) add(x float64) {
+	if s.Count == 0 {
+		s.Min = x
+		s.Max = x
+	}
+	s.Count++
+	s.Min = min(s.Min, x)
+	s.Max = max(s.Max, x)
+	delta := x - s.Mean
+	s.Mean += delta / float64(s.Count)
+	s.sum += delta * (x - s.Mean)
+}
+
+func (t *tally) stats(f Grid) (Stats, error) {
+	s := t.Stats
 	if s.Count == 0 {
 		return Stats{}, ErrEmpty
 	}
-	s.StdDev = math.Sqrt(sum / float64(s.Count))
+	s.StdDev = math.Sqrt(t.sum / float64(s.Count))
 	s.Volume = float64(s.Count) * f.Spacing[0] * f.Spacing[1] * f.Spacing[2]
 	if !finite(s.StdDev) || !finite(s.Mean) {
 		return Stats{}, ErrInvalid
@@ -44,7 +50,21 @@ func (f Field) statistics(m Mask, include func(int) bool) (Stats, error) {
 	return s, nil
 }
 
-// Histogram includes both endpoints and ignores out-of-range samples.
+// bin places x, at most width above zero, in one of n equal bins of that
+// range. An internal boundary belongs to the bin above it, and width itself
+// to the last bin.
+func bin(x, width float64, n int) int {
+	// Scale before dividing: x/width*n lands just under a whole number for
+	// values that sit exactly on a boundary.
+	if scaled := x * float64(n); finite(scaled) {
+		return min(n-1, int(scaled/width))
+	}
+	return min(n-1, int(x/width*float64(n)))
+}
+
+// Histogram counts valid samples in n equal bins from lo to hi. It includes
+// both endpoints and ignores out-of-range samples. An internal boundary
+// belongs to the bin above it.
 func (f Field) Histogram(m Mask, lo, hi float64, n int) ([]int, error) {
 	if n < 1 || n > 65536 || !finite(hi-lo) || hi <= lo {
 		return nil, ErrInvalid
@@ -52,14 +72,17 @@ func (f Field) Histogram(m Mask, lo, hi float64, n int) ([]int, error) {
 	bins := make([]int, n)
 	err := f.each(m, func(_ int, x float64) {
 		if x >= lo && x <= hi {
-			bins[min(n-1, int((x-lo)/(hi-lo)*float64(n)))]++
+			bins[bin(x-lo, hi-lo, n)]++
 		}
 	})
 	return bins, err
 }
 
+// Window is a display range given by its middle and its full width.
 type Window struct{ Level, Width float64 }
 
+// Range returns the window's lower and upper values. The width must be
+// above zero and both ends finite.
 func (w Window) Range() ([2]float64, error) {
 	l, h := w.Level-w.Width/2, w.Level+w.Width/2
 	if !finite(l) || !finite(h) || l >= h {
@@ -85,16 +108,26 @@ func (f Field) MIP(axis int, m Mask) ([]float64, error) {
 	for i := range out {
 		out[i] = math.NaN()
 	}
-	err := f.each(m, func(i int, x float64) {
-		p := f.AtIndex(i)
-		j := p[a] + p[b]*f.Size[a]
-		if math.IsNaN(out[j]) || x > out[j] {
-			out[j] = x
+	var p Index
+	i := 0
+	for p[2] = 0; p[2] < f.Size[2]; p[2]++ {
+		for p[1] = 0; p[1] < f.Size[1]; p[1]++ {
+			for p[0] = 0; p[0] < f.Size[0]; p[0], i = p[0]+1, i+1 {
+				if (m != nil && m[i] == 0) || !f.valid(i) {
+					continue
+				}
+				j := p[a] + p[b]*f.Size[a]
+				if x := f.Values[i]; math.IsNaN(out[j]) || x > out[j] {
+					out[j] = x
+				}
+			}
 		}
-	})
-	return out, err
+	}
+	return out, nil
 }
 
+// Sample is one interpolated reading. Distance is measured along its
+// profile or row. Value is finite when Valid, and zero otherwise.
 type Sample struct {
 	Distance, Value float64
 	Valid           bool

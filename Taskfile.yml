@@ -77,6 +77,7 @@ tasks:
     cmds:
       - for: [FuzzNumericTicks, FuzzDisplayText, FuzzPaletteAt, FuzzClip, FuzzClipPrimitives, FuzzEmphasisLabelLines, FuzzCameraAndInteraction, FuzzModelRender, FuzzSurfaceBarsVectors, FuzzUpdateMessages]
         cmd: go test -mod=readonly -run '^$' -fuzz '^{{.ITEM}}$' -fuzztime {{.FUZZTIME | default "30s"}} .
+      - go test -mod=readonly -run '^$' -fuzz '^FuzzSection$' -fuzztime {{.FUZZTIME | default "30s"}} ./volume
 
   bench:
     desc: Run chart compilation, framing, picking, rendering, and terminal screen benchmarks; set BENCH and BENCHTIME (default 200ms)

@@ -5,6 +5,7 @@ import (
 	"slices"
 )
 
+// Threshold selects the valid samples from lo to hi, both included.
 func (f Field) Threshold(lo, hi float64) (Mask, error) {
 	if !finite(lo) || !finite(hi) || hi < lo || f.check(nil) != nil {
 		return nil, ErrInvalid
@@ -79,9 +80,10 @@ func (g Grid) Components(m Mask) ([]uint32, uint32, error) {
 	return labels, count, nil
 }
 
-// Brush edits a copy of a binary mask in a physical sphere. A nil mask starts empty.
+// Brush edits a copy of a binary mask in a physical sphere. A nil mask starts
+// empty. Painting selects only valid samples; erasing clears any sample.
 func (f Field) Brush(m Mask, center Point, radius float64, erase bool) (Mask, error) {
-	if f.check(m) != nil || !finite(radius) || radius <= 0 || radius > 1e12 || f.Nearest(center) < 0 {
+	if f.check(m) != nil || !finite(radius) || radius <= 0 || radius > 1e12 || f.nearest(center) < 0 {
 		return nil, ErrInvalid
 	}
 	out := make(Mask, len(f.Values))
@@ -98,7 +100,7 @@ func (f Field) Brush(m Mask, center Point, radius float64, erase bool) (Mask, er
 			for x := lo[0]; x <= hi[0]; x++ {
 				q := Index{x, y, z}
 				i := f.Offset(q)
-				if !f.valid(i) {
+				if !erase && !f.valid(i) {
 					continue
 				}
 				var d float64
@@ -129,10 +131,11 @@ func (f Field) Smooth(m Mask) (Mask, error) {
 		if !f.valid(i) {
 			continue
 		}
-		score := 0.
+		score, total := 0., 0.
 		f.adjacent(i, func(j, a int) {
 			if f.valid(j) {
 				w := scale / f.Spacing[a]
+				total += w
 				if m[j] != 0 {
 					score += w
 				} else {
@@ -140,7 +143,9 @@ func (f Field) Smooth(m Mask) (Mask, error) {
 				}
 			}
 		})
-		if score > 1e-12 || math.Abs(score) <= 1e-12 && m[i] != 0 {
+		// A tie is judged against the votes cast: weights across very
+		// unequal spacings can all be tiny.
+		if tie := total * 1e-12; score > tie || math.Abs(score) <= tie && m[i] != 0 {
 			out[i] = 1
 		}
 	}

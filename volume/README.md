@@ -41,7 +41,8 @@ optionally restricted to a mask, and interpolates ranks from 0 to 100.
 
 `NewPlane` takes a centre, perpendicular right and down vectors, sample
 dimensions and a square pixel size. `Grid.SlicePlane` fits a grid slice to a
-requested longest edge. `Grid.OrthogonalPlanes` gives XY, XZ and YZ planes
+requested longest edge. Its corners are the slice's first and last sample
+centres, and its pixels are square to the nearest whole sample. `Grid.OrthogonalPlanes` gives XY, XZ and YZ planes
 through a common point in world space. `Plane.World(x, y)` locates a sample
 centre, with the origin at column and row zero.
 

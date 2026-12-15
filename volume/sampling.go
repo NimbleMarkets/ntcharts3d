@@ -2,7 +2,7 @@ package volume
 
 import (
 	"math"
-	"sort"
+	"slices"
 )
 
 // Interpolation selects how a world position is read from a field.
@@ -25,7 +25,7 @@ func (f Field) SampleAt(p Point, mode Interpolation) (Sample, error) {
 }
 func (f Field) sampleAt(p Point, mode Interpolation) Sample {
 	if mode == Nearest {
-		i := f.Nearest(p)
+		i := f.nearest(p)
 		if i < 0 || !f.valid(i) {
 			return Sample{}
 		}
@@ -60,7 +60,7 @@ func (f Field) Patch(center Point, size Index) (Field, Index, error) {
 	if f.check(nil) != nil || count == 0 {
 		return Field{}, Index{}, ErrInvalid
 	}
-	i := f.Nearest(center)
+	i := f.nearest(center)
 	if i < 0 {
 		return Field{}, Index{}, ErrInvalid
 	}
@@ -90,20 +90,26 @@ func (f Field) Patch(center Point, size Index) (Field, Index, error) {
 }
 
 // BoxStatistics includes voxel centres on either boundary. Size gives the
-// full side lengths along world axes. No full-volume mask is allocated.
+// full side lengths along world axes. No full-volume mask is allocated, and
+// only the samples the box can reach are visited.
 func (f Field) BoxStatistics(center, size Point) (Stats, error) {
-	if !validPoint(center) || !validPoint(size) || min(size[0], size[1], size[2]) <= 0 {
+	if !validPoint(center) || !validPoint(size) || min(size[0], size[1], size[2]) <= 0 || f.check(nil) != nil {
 		return Stats{}, ErrInvalid
 	}
-	return f.statistics(nil, func(i int) bool {
-		q := f.World(f.AtIndex(i).Point())
-		for k, x := range q {
-			if math.Abs(x-center[k]) > size[k]/2 {
-				return false
+	half := Point{size[0] / 2, size[1] / 2, size[2] / 2}
+	var s tally
+	if lo, hi, ok := f.reach(center, half); ok {
+		f.eachIn(lo, hi, func(p Index, x float64) {
+			q := f.World(p.Point())
+			for k, v := range q {
+				if math.Abs(v-center[k]) > half[k] {
+					return
+				}
 			}
-		}
-		return true
-	})
+			s.add(x)
+		})
+	}
+	return s.stats(f.Grid)
 }
 
 // Gradient estimates each world-axis derivative by centred differences.
@@ -133,6 +139,10 @@ func (f Field) Gradient(center Point, step float64) ([3]Sample, Sample, error) {
 		g[k] = Sample{Value: d, Valid: true}
 		mag.Value = math.Hypot(mag.Value, d)
 	}
+	// Finite derivatives can still have a magnitude that is not.
+	if !finite(mag.Value) {
+		return [3]Sample{}, Sample{}, ErrInvalid
+	}
 	if !mag.Valid {
 		mag.Value = 0
 	}
@@ -152,20 +162,20 @@ func (b *Bin) mean(x float64) {
 
 // RadialProfile averages voxel centres in equally wide spherical shells.
 // Internal boundaries belong to the outer bin, and radius is inclusive.
+// Only the samples the sphere can reach are visited.
 func (f Field) RadialProfile(center Point, radius float64, n int) ([]Bin, error) {
-	if !validPoint(center) || !finite(radius) || radius <= 0 || n < 1 || n > 65536 {
+	if !validPoint(center) || !finite(radius) || radius <= 0 || n < 1 || n > 65536 || f.check(nil) != nil {
 		return nil, ErrInvalid
 	}
 	out := make([]Bin, n)
-	err := f.each(nil, func(i int, x float64) {
-		q := sub(f.World(f.AtIndex(i).Point()), center)
-		d := math.Hypot(q[0], math.Hypot(q[1], q[2]))
-		if d <= radius {
-			out[min(n-1, int(d/radius*float64(n)))].mean(x)
-		}
-	})
-	if err != nil {
-		return nil, err
+	if lo, hi, ok := f.reach(center, Point{radius, radius, radius}); ok {
+		f.eachIn(lo, hi, func(p Index, x float64) {
+			q := sub(f.World(p.Point()), center)
+			d := math.Hypot(q[0], math.Hypot(q[1], q[2]))
+			if d <= radius {
+				out[bin(d, radius, n)].mean(x)
+			}
+		})
 	}
 	return out, nil
 }
@@ -197,12 +207,16 @@ func (f Field) Percentiles(mask Mask, percentages []float64) ([]float64, int, er
 	if len(values) == 0 {
 		return nil, 0, ErrEmpty
 	}
-	sort.Float64s(values)
+	slices.Sort(values)
 	out := make([]float64, len(percentages))
 	for i, p := range percentages {
 		pos := p / 100 * float64(len(values)-1)
 		j := int(pos)
-		out[i] = values[j] + (values[min(j+1, len(values)-1)]-values[j])*(pos-float64(j))
+		out[i] = values[j]
+		// Weigh the two ranks apart: their difference can overflow.
+		if t := pos - float64(j); t > 0 {
+			out[i] = (1-t)*values[j] + t*values[min(j+1, len(values)-1)]
+		}
 	}
 	return out, len(values), nil
 }

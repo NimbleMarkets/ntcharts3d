@@ -62,7 +62,9 @@ func (p Plane) valid() bool {
 			return false
 		}
 	}
-	return math.Abs(dot(p.Right, p.Right)-1) <= 1e-6 && math.Abs(dot(p.Down, p.Down)-1) <= 1e-6 && math.Abs(dot(p.Right, p.Down)) <= 1e-6 && validPoint(p.World(p.Width-1, p.Height-1))
+	// Right and Down can cancel at one far corner and not at another.
+	return math.Abs(dot(p.Right, p.Right)-1) <= 1e-6 && math.Abs(dot(p.Down, p.Down)-1) <= 1e-6 && math.Abs(dot(p.Right, p.Down)) <= 1e-6 &&
+		validPoint(p.World(p.Width-1, 0)) && validPoint(p.World(0, p.Height-1)) && validPoint(p.World(p.Width-1, p.Height-1))
 }
 
 // Normal follows the right-hand rule from Right to Down.
@@ -107,24 +109,45 @@ func (g Grid) Diagonal() float64 {
 	return d
 }
 
-// SlicePlane fits the grid's z slice into a square of side edge, preserving
-// physical aspect ratio and matching the first and last sample centres.
-// A singleton input axis is repeated with zero step.
+// SlicePlane fits the grid's z slice into a square of side edge, matching
+// the first and last sample centres on both axes. The longer axis takes edge
+// samples and the other as many as keep the pixels square, to the nearest
+// whole sample. A singleton input axis is repeated with zero step across the
+// width of its one voxel. An edge of one gives the slice's centre.
 func (g Grid) SlicePlane(z, edge int) (Plane, error) {
 	if g.Count() == 0 || z < 0 || z >= g.Size[2] || edge < 1 || edge > MaxSamples {
 		return Plane{}, ErrInvalid
 	}
-	sx, sy := float64(g.Size[0])*g.Spacing[0], float64(g.Size[1])*g.Spacing[1]
-	scale := float64(edge) / max(sx, sy)
-	if !finite(scale) {
-		return Plane{}, ErrInvalid
+	// Pixels are square when the steps between samples, not the samples
+	// themselves, are in proportion to the spans between centres.
+	var span, box [2]float64
+	for a := range span {
+		span[a] = float64(g.Size[a]-1) * g.Spacing[a]
+		box[a] = float64(g.Size[a]) * g.Spacing[a]
 	}
-	w, h := max(1, int(math.Round(sx*scale))), max(1, int(math.Round(sy*scale)))
+	var size [2]int
+	for a := range size {
+		var n float64
+		switch longest := max(span[0], span[1]); {
+		case longest == 0: // one voxel: fit its box instead
+			n = box[a] / max(box[0], box[1]) * float64(edge)
+		case span[a] == 0: // repeated across the voxel's own width
+			n = box[a] / longest * float64(edge-1)
+		default:
+			n = span[a]/longest*float64(edge-1) + 1
+		}
+		if !finite(n) {
+			return Plane{}, ErrInvalid
+		}
+		size[a] = max(1, int(math.Round(n)))
+	}
+	w, h := size[0], size[1]
 	center := g.World(Point{float64(g.Size[0]-1) / 2, float64(g.Size[1]-1) / 2, float64(z)})
 	p := Plane{Width: w, Height: h, Right: g.Axes[0], Down: g.Axes[1]}
-	p.Spacing = [2]float64{
-		g.Spacing[0] * float64(g.Size[0]-1) / float64(max(1, w-1)),
-		g.Spacing[1] * float64(g.Size[1]-1) / float64(max(1, h-1)),
+	for a, n := range size {
+		if n > 1 {
+			p.Spacing[a] = span[a] / float64(n-1)
+		}
 	}
 	dx, dy := p.Steps()
 	p.Origin = addScaled(addScaled(center, dx, -float64(w-1)/2), dy, -float64(h-1)/2)

@@ -17,27 +17,24 @@ func sub(a, b Point) Point { return Point{a[0] - b[0], a[1] - b[1], a[2] - b[2]}
 func cross(a, b Point) Point {
 	return Point{a[1]*b[2] - a[2]*b[1], a[2]*b[0] - a[0]*b[2], a[0]*b[1] - a[1]*b[0]}
 }
-func unit(a Point) (Point, error) {
-	size := math.Sqrt(dot(a, a))
-	if !finite(size) || size < 1e-8 {
-		return Point{}, ErrInvalid
-	}
-	for i := range a {
-		a[i] /= size
-	}
-	return a, nil
-}
 func (l Landmarks) basis() ([3]Point, error) {
 	var axes [3]Point
-	x, e := unit(sub(l[1], l[0]))
+	// Offsets are lengths in the caller's unit, so any nonzero one will do.
+	x, e := sub(l[1], l[0]).Unit()
 	if e != nil {
 		return axes, e
 	}
-	y, e := unit(sub(l[2], l[0]))
+	y, e := sub(l[2], l[0]).Unit()
 	if e != nil {
 		return axes, e
 	}
-	z, e := unit(cross(x, y))
+	// The sine of the angle between two directions has no unit: below this
+	// the landmarks are too nearly in line to orient a plane.
+	z := cross(x, y)
+	if math.Sqrt(dot(z, z)) < 1e-8 {
+		return axes, ErrInvalid
+	}
+	z, e = z.Unit()
 	if e != nil {
 		return axes, e
 	}

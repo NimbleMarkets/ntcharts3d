@@ -31,7 +31,7 @@ func (g Grid) BricksBackToFront(ctx context.Context, budget int64, bytesPerSampl
 }
 
 func (g Grid) bricks(ctx context.Context, budget int64, bytesPerSample, maxEdge int, reverse [3]bool, visit func(Brick) error) error {
-	if g.Count() == 0 || bytesPerSample < 1 || budget < int64(bytesPerSample) || maxEdge < 1 || visit == nil {
+	if ctx == nil || g.Count() == 0 || bytesPerSample < 1 || budget < int64(bytesPerSample) || maxEdge < 1 || visit == nil {
 		return ErrInvalid
 	}
 	left := budget / int64(bytesPerSample)

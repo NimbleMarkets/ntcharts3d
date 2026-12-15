@@ -158,7 +158,8 @@ func TestOrthogonalAndSlicePlanes(t *testing.T) {
 		}
 	}
 	p, e := f.SlicePlane(3, 10)
-	if e != nil || p.Width != 5 || p.Height != 10 || p.Origin != f.World(Point{0, 0, 3}) || !closePoint(p.World(4, 9), f.World(Point{4, 4, 3})) {
+	// Spans of 4 and 8 between centres: 9 steps down, and 4.5 across rounds to 5.
+	if e != nil || p.Width != 6 || p.Height != 10 || !closePoint(p.Origin, f.World(Point{0, 0, 3})) || !closePoint(p.World(5, 9), f.World(Point{4, 4, 3})) {
 		t.Fatal(p, e)
 	}
 	single := field()
