@@ -84,15 +84,13 @@ after disposal, and process exit is not an emulator consumption test.
 ## WASM
 
 `presentation-wasm.txt` records a Node v26.12.0 / Go 1.27.2 WASM lifecycle and
-glyph performance run. The root Bubble Tea dependency does not compile for JS;
-the temporary modfile uses the exact fork pinned in examples/gallery/go.mod:
+glyph performance run. That run predates Bubble Tea's WebAssembly support and
+used a temporary modfile replacing Bubble Tea with a fork. Since Bubble Tea
+v2.3.0 and Booba v0.14.0 the module compiles for JS as it stands, so no
+`replace` or modfile is needed to repeat it:
 
 ```sh
-cp go.mod /tmp/presentation-wasm.mod
-cat go.sum examples/gallery/go.sum > /tmp/presentation-wasm.sum
-go mod edit -modfile=/tmp/presentation-wasm.mod \
-  -replace=charm.land/bubbletea/v2=github.com/neomantra/bubbletea/v2@v2.0.0-20261009201241-c397c32a5074
-GOOS=js GOARCH=wasm go test -mod=mod -modfile=/tmp/presentation-wasm.mod \
+GOOS=js GOARCH=wasm go test -mod=readonly \
   -exec="$(go env GOROOT)/lib/wasm/go_js_wasm_exec" \
   -run TestPresentationPump -bench '^BenchmarkPresentation/glyph/(camera|texture)$' \
   -benchtime=300ms -count=1 .
