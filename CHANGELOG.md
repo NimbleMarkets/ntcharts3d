@@ -3,13 +3,20 @@
 Notable changes to [`ntcharts3d`](https://github.com/NimbleMarkets/ntcharts3d) are recorded here. Versions follow Semantic
 Versioning; the API may change during the v0.x series.
 
-## Unreleased
+## [0.5.0] - 2026-12-15
+
+Mouse drags now follow the pointer on both axes, wheel zoom and camera distance
+limits are configurable, and close orthographic views no longer clip the scene.
+The library now uses **nt3d v0.15.0**, **ntpicture v0.3.1**, **ntcanvas v0.3.1**,
+**ntgpuimage v0.7.0**, and **Bubble Tea v2.3.0**. The browser demos build with
+Go 1.26.8 and TinyGo 0.45.0 using **Booba v0.14.0** without a Bubble Tea
+`replace`.
 
 - **Behavior change: a horizontal drag now turns the scene with the pointer.**
   Dragging right used to move the camera right, so the scene slid left under
   the pointer. It now lowers the azimuth by 2° a column, matching the vertical
-  drag and the shift-drag pan. The orbit keys and `Orbit` are unchanged: they
-  move the camera.
+  drag, shift-drag pan, and `nt3d/widget` in `nt3d v0.15.0`. The orbit keys and
+  `Orbit` are unchanged: they move the camera.
 - Set the wheel's zoom step and the camera's distance limits with
   `WithInteraction` or `SetInteraction`. `Interaction{}` keeps the defaults: a
   step of 0.9 and distances from 0.15 to 100. The limits also apply to the zoom
@@ -21,13 +28,22 @@ Versioning; the API may change during the v0.x series.
   target at the origin, are byte-identical to before. Nearer than that, where
   the old camera could clip, lit surfaces can differ by one step in a color
   channel.
+- Fixed: preserve unrelated series errors during `SetCamera`, ignore non-positive
+  or non-finite `Zoom` factors, clear hover state on `Orbit` and `Zoom`, trim
+  leading spaces when wrapping hover labels, and discard cached wireframe frames
+  when dimensions change.
+- Fixed: clip screen-space axis strokes in `float64` within viewport bounds,
+  sanitize degenerate aspect ratios in `Camera.Matrix`, and keep shift-drag
+  panning within representable camera targets.
+- Browser demos now show a restart message after Bubble Tea exits across both Go
+  and TinyGo runtimes and build with TinyGo 0.45.0 (`cmd/wasm-build` enforces
+  TinyGo 0.45.0 or newer).
 - Update to `nt3d v0.15.0`, `ntpicture v0.3.1`, `ntcanvas v0.3.1`,
   `ntgpuimage v0.7.0`, `charm.land/bubbletea/v2 v2.3.0`, and
-  `golang.org/x/image v0.49.0`. Both browser examples now use
+  `golang.org/x/image v0.49.0`. Both browser examples use
   `nimbleterminal.dev/booba v0.14.0` without a Bubble Tea `replace`, and all
   modules pin `neomantra/ultraviolet` (`9b407e825b29`) for terminal rendering
   performance alongside `neomantra/wgpu` (`84bcc0aa131c`).
-- Build the demo site with TinyGo 0.45.0.
 
 ## [0.4.0] - 2026-11-27
 
@@ -222,6 +238,7 @@ applications.
 - Large scenes may be subsampled in fallback modes. See the
   [API limits](API.md#limits-and-fallback) for details.
 
+[0.5.0]: https://github.com/NimbleMarkets/ntcharts3d/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/NimbleMarkets/ntcharts3d/compare/v0.3.6...v0.4.0
 [0.3.6]: https://github.com/NimbleMarkets/ntcharts3d/compare/v0.3.5...v0.3.6
 [0.3.5]: https://github.com/NimbleMarkets/ntcharts3d/compare/v0.3.4...v0.3.5
