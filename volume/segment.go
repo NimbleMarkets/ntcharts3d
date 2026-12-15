@@ -146,3 +146,20 @@ func (f Field) Smooth(m Mask) (Mask, error) {
 	}
 	return out, nil
 }
+
+// SliceOutline returns a binary mask of foreground cells touching the edge
+// or a background neighbour along x or y in the selected z slice.
+func (g Grid) SliceOutline(mask Mask, z int) (Mask, error) {
+	if n := g.Count(); n == 0 || len(mask) != n || z < 0 || z >= g.Size[2] {
+		return nil, ErrInvalid
+	}
+	w, h := g.Size[0], g.Size[1]
+	plane := mask[z*w*h : (z+1)*w*h]
+	out := make(Mask, len(plane))
+	for i, x := range plane {
+		if x != 0 && (i%w == 0 || i%w == w-1 || i < w || i >= len(plane)-w || plane[i-1] == 0 || plane[i+1] == 0 || plane[i-w] == 0 || plane[i+w] == 0) {
+			out[i] = 1
+		}
+	}
+	return out, nil
+}

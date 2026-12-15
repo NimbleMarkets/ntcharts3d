@@ -24,6 +24,10 @@ Rendering uses `nimbleterminal.dev/nt3d` for WebGPU, software, and wireframe.
 `nimbleterminal.dev/ntpicture` owns terminal sessions, image transport, and glyph output.
 The chart module remains `github.com/NimbleMarkets/ntcharts3d`.
 
+The [volume package](volume/README.md) samples and segments scalar grids in
+world coordinates. It supports oblique sections, slab projections, regional
+statistics and progressive brick traversal using only the Go standard library.
+
 Install the latest tagged release:
 
 ```sh

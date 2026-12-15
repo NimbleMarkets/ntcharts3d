@@ -3,6 +3,13 @@
 Notable changes to [`ntcharts3d`](https://github.com/NimbleMarkets/ntcharts3d) are recorded here. Versions follow Semantic
 Versioning; the API may change during the v0.x series.
 
+## Unreleased
+
+- Sample scalar fields in world coordinates with the [volume package](volume/README.md).
+  Read points, patches, orthogonal and oblique sections, or slabs. Measure
+  gradients, percentiles, box statistics and radial profiles. Traverse bricks
+  back to front for parallel projections.
+
 ## [0.5.0] - 2026-12-15
 
 Mouse drags now follow the pointer on both axes, wheel zoom and camera distance

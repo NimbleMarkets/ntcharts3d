@@ -9,9 +9,16 @@ type Stats struct {
 
 // Statistics uses population variance. Volume is in cubed world units.
 func (f Field) Statistics(m Mask) (Stats, error) {
+	return f.statistics(m, nil)
+}
+
+func (f Field) statistics(m Mask, include func(int) bool) (Stats, error) {
 	var s Stats
 	var sum float64
-	err := f.each(m, func(_ int, x float64) {
+	err := f.each(m, func(i int, x float64) {
+		if include != nil && !include(i) {
+			return
+		}
 		if s.Count == 0 {
 			s.Min = x
 			s.Max = x
@@ -108,45 +115,55 @@ func (f Field) Profile(start, end Point, n int) ([]Sample, error) {
 		return nil, ErrInvalid
 	}
 	out := make([]Sample, n)
-next:
-	for i := range out {
-		t := float64(i) / float64(n-1)
-		out[i].Distance = t * length
-		var base Index
-		var frac Point
-		for j, x := range a {
-			v := (1-t)*x + t*b[j]
-			hi := float64(f.Size[j] - 1)
-			if !(v >= -1e-8 && v <= hi+1e-8) {
-				continue next
-			}
-			v = min(hi, max(0, v))
-			base[j] = int(v)
-			frac[j] = v - float64(base[j])
-		}
-		var val float64
-		for k := range 8 {
-			p := base
-			weight := 1.
-			for j, v := range frac {
-				if k&(1<<j) != 0 {
-					p[j]++
-					weight *= v
-				} else {
-					weight *= 1 - v
-				}
-			}
-			if weight == 0 {
-				continue
-			}
-			idx := f.Offset(p)
-			if !f.valid(idx) {
-				continue next
-			}
-			val += weight * f.Values[idx]
-		}
-		out[i].Value = val
-		out[i].Valid = true
-	}
+	f.profile(a, b, length, out)
 	return out, nil
+}
+
+// profile interpolates in grid coordinates so repeated plane rows need no
+// per-pixel world transform or temporary slice.
+func (f Field) profile(a, b Point, length float64, out []Sample) {
+	for i := range out {
+		t := float64(i) / float64(max(1, len(out)-1))
+		out[i] = f.interpolate(a, b, t)
+		out[i].Distance = t * length
+	}
+}
+
+func (f Field) interpolate(a, b Point, t float64) Sample {
+	var base Index
+	var frac Point
+	for j, x := range a {
+		// Round the second product before addition to keep profile and
+		// section samples consistent where fused operations are available.
+		v := (1-t)*x + float64(t*b[j])
+		hi := float64(f.Size[j] - 1)
+		if !(v >= -1e-8 && v <= hi+1e-8) {
+			return Sample{}
+		}
+		v = min(hi, max(0, v))
+		base[j] = int(v)
+		frac[j] = v - float64(base[j])
+	}
+	var val float64
+	for k := range 8 {
+		p := base
+		weight := 1.
+		for j, v := range frac {
+			if k&(1<<j) != 0 {
+				p[j]++
+				weight *= v
+			} else {
+				weight *= 1 - v
+			}
+		}
+		if weight == 0 {
+			continue
+		}
+		idx := f.Offset(p)
+		if !f.valid(idx) {
+			return Sample{}
+		}
+		val += weight * f.Values[idx]
+	}
+	return Sample{Value: val, Valid: finite(val)}
 }
