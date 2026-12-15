@@ -19,6 +19,73 @@ by default; `WithSharedColorDomain(true)` shares one domain within a chart.
 WebGPU. `RenderMode()` reports the active mode after any fallback. Kitty/glyph
 output and Kitty transport are separate settings.
 
+## Volume series
+
+This experimental API needs NT3D's `volumes` branch and the `nt3dvolumes`
+build tag. The pinned NT3D release predates volume rendering. The demo
+and tests use a disposable Go workspace. They look for a sibling `nt3d`
+checkout with volume support or its `.claude/worktrees/volumes` worktree.
+Set `NT3D_DIR` to use a different checkout.
+
+```sh
+task volume
+task test-volume
+bash scripts/volume.sh gpu
+bash scripts/volume.sh demo --png > helix.png
+```
+
+The [demo](examples/volume/main.go) supports the chart's usual drag to orbit,
+wheel zoom, hover, `o` for projection, `v` for legend placement and `q` to quit.
+Software and WebGPU render voxels. Wireframe shows the grid box.
+
+Use `chart.SetVolume(name, grid)` for maximum intensity projection (MIP).
+To change the window or add sections, keep the series and replace it by name.
+
+```go
+s, err := ntcharts3d.NewVolumeSeries("density", nt3d.VolumeGrid{
+    Size: [3]int{2, 2, 2},
+    Int16: []int16{-1024, 1, 2, 3, 4, 5, 6, 4095},
+    Spacing: nt3dmath.Vec3{X: 1, Y: 1, Z: 3},
+})
+if err != nil {
+    return err
+}
+s.Style.Range = [2]float32{-100, 500}
+chart.SetSeries(s)
+return chart.Err()
+```
+
+Here `nt3dmath` is `nimbleterminal.dev/nt3d/math`. In Bubble Tea updates,
+execute the command returned by the setter. Dense inputs are copied once.
+Choose one of Uint8, Int16, Uint16 or Float32 in X-fastest order. The
+origin is the centre of sample (0,0,0). Axes and spacing place the grid in
+chart coordinates, with half a voxel beyond each outer sample. Use the
+default plot aspect to preserve physical proportions. Fixed axis ranges
+clip rendering and picking together.
+
+For an existing immutable NT3D volume, use
+`VolumeSeries{SeriesName: name, Volume: vol}`. Brick sources are shared.
+Keep sources available and all referenced style slices, pick settings and
+labels immutable while frames may use them. Replacing a style on a series
+value reuses the volume. Custom renderers can call
+`geometry.VolumeDraw(frame.Bounds)` to obtain the read-only NT3D draw.
+
+- The chart palette uses the volume range or an increasing `Style.Range`.
+  Fixed and shared domains work as for surfaces. A constant field uses
+  the palette midpoint. Palettes longer than NT3D's stop limit are sampled
+  at that limit. An explicit `Style.Transfer` owns its mapping and skips
+  the chart legend and shared domain.
+- For `nt3d.VolumeComposite`, the palette defaults to a linear opacity ramp.
+  Set `Style.Opacity` for a custom ramp. Sections, clips, lighting, lines
+  and label styles use NT3D's native conventions. Attach an optional matching
+  `*nt3d.VolumeLabels` in `Labels`.
+- Clicks and hover return `Voxel.Valid`, the nearest `Index`, stored `Value`,
+  interpolated `Sample`, label number and X-fastest `Offset`. Position is
+  the ray hit in chart space. MIP finds the maximum and composite finds
+  half opacity. Override `Pick` with a series-local `*nt3d.VolumePick`
+  for a section, label or other query. Leave Node and Depth zero.
+  Picking a sourced volume can read bricks synchronously.
+
 ## Usage
 
 ```go

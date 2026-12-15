@@ -28,6 +28,11 @@ The [volume package](volume/README.md) samples and segments scalar grids in
 world coordinates. It supports oblique sections, slab projections, regional
 statistics and progressive brick traversal using only the Go standard library.
 
+On the development branch, [VolumeSeries](API.md#volume-series) displays a
+scalar grid with chart axes, a color legend and voxel picking. With the local
+NT3D `volumes` checkout, run `task volume` for the interactive double helix.
+The preview uses the `nt3dvolumes` build tag and a temporary workspace.
+
 Install the latest tagged release:
 
 ```sh
