@@ -3,6 +3,7 @@
 package ntcharts3d
 
 import (
+	"fmt"
 	"math"
 
 	tea "charm.land/bubbletea/v2"
@@ -10,12 +11,23 @@ import (
 	nt3dmath "nimbleterminal.dev/nt3d/math"
 )
 
+// VoxelHit records a volume pick. Value is the stored sample at Index;
+// Sample is interpolated at the precise hit. Valid is false for other series.
+type VoxelHit struct {
+	Valid         bool
+	Offset        int64 // X-fastest linear index, even on 32-bit platforms.
+	Index         [3]int
+	Value, Sample float32
+	Label         uint8
+}
+
 // PickMsg identifies a clicked datum. SeriesIndex is the zero-based series
 // position at the time of the pick. SeriesName comes from the setter or Series.Name.
 type PickMsg struct {
 	ModelID     uint64
 	SeriesIndex int
 	SeriesName  string
+	Voxel       VoxelHit
 	Datum       int
 	Position    nt3dmath.Vec3
 	Label       string
@@ -26,6 +38,7 @@ type HoverMsg struct {
 	ModelID     uint64
 	SeriesIndex int
 	SeriesName  string
+	Voxel       VoxelHit
 	Datum       int
 	Position    nt3dmath.Vec3
 	Label       string
@@ -43,13 +56,13 @@ func (m *Model) Hover() *PickMsg {
 
 func (m *Model) hoverChange(previous *PickMsg) tea.Cmd {
 	hit := m.hover
-	if hit == previous || (hit != nil && previous != nil && hit.SeriesIndex == previous.SeriesIndex && hit.Datum == previous.Datum) {
+	if hit == previous || (hit != nil && previous != nil && hit.SeriesIndex == previous.SeriesIndex && hit.Datum == previous.Datum && hit.Voxel.Index == previous.Voxel.Index) {
 		return nil
 	}
 	msg := HoverMsg{ModelID: m.id}
 	if hit != nil {
 		msg = HoverMsg{ModelID: m.id, Active: true, SeriesIndex: hit.SeriesIndex, SeriesName: hit.SeriesName,
-			Datum: hit.Datum, Position: hit.Position, Label: hit.Label}
+			Datum: hit.Datum, Position: hit.Position, Label: hit.Label, Voxel: hit.Voxel}
 	}
 	return func() tea.Msg { return msg }
 }
@@ -64,6 +77,8 @@ func (m *Model) clearHover() tea.Cmd {
 // Points use projected radii with a minimum tolerance based on cell size.
 // Above MaxPickPoints total points, line segments, and arrows, only bars and
 // surface vertices are tested. Lines and arrows use their projected strokes.
+// Volume hits use the chart ray and plot bounds. Datum is -1 if the linear
+// offset cannot fit in an int. Voxel.Offset always retains the full index.
 // Bars use ray/box intersections; surfaces use nearby grid vertices.
 func (m *Model) Pick(x, y int) *PickMsg {
 	plotCols := m.plotWidth()
@@ -129,6 +144,18 @@ func (m *Model) Pick(x, y int) *PickMsg {
 	r = m.plotTransform().inverseRay(r)
 	for si, entry := range m.series {
 		g := entry.geometry
+		if g.volume != nil {
+			if voxel, p, depth, ok := g.volume.pick(f, px, py); ok && depth < best {
+				datum := int(voxel.Offset)
+				if int64(datum) != voxel.Offset {
+					datum = -1
+				}
+				set(si, datum, p, depth)
+				hit.Voxel = voxel
+				hit.Label = fmt.Sprintf("%v = %g", voxel.Index, voxel.Value)
+			}
+			continue
+		}
 		if count <= MaxPickPoints {
 			for _, p := range g.Points {
 				test(si, p.Datum, p.Position, p.Radius)

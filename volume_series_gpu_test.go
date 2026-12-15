@@ -1,0 +1,36 @@
+//go:build nt3dvolumes && webgpu
+
+// ntcharts3d - Copyright (c) 2026 Neomantra Corp.
+
+package ntcharts3d
+
+import (
+	"image/color"
+	"testing"
+
+	"nimbleterminal.dev/nt3d"
+)
+
+func TestGPUVolumeSeries(t *testing.T) {
+	m := New(81, 41, WithRenderMode(WebGPU))
+	defer m.Close()
+	m.SetPalette([]color.Color{color.Black, color.White})
+	s, err := NewVolumeSeries("density", nt3d.VolumeGrid{Size: [3]int{3, 3, 3}, Float32: []float32{13: 2.75, 26: 0}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	centre := func() uint32 {
+		m.SetSeries(s)
+		img, mode, err := m.Snapshot(161, 161)
+		if err != nil || mode != WebGPU {
+			t.Fatalf("GPU snapshot: %v %v", mode, err)
+		}
+		r, _, _, _ := img.At(80, 80).RGBA()
+		return r
+	}
+	bright := centre()
+	s.Style.Range = [2]float32{3, 4}
+	if dark := centre(); bright < 30000 || dark != 0 {
+		t.Fatalf("window edit: %d -> %d", bright, dark)
+	}
+}

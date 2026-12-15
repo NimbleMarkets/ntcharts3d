@@ -48,9 +48,12 @@ func (m *Model) Title() string {
 			mode += "/" + m.transport
 		}
 	}
-	count := 0
+	var count int64
 	for _, s := range m.series {
-		count += len(s.geometry.Points) + len(s.geometry.Boxes) + len(s.geometry.Vertices) + len(s.geometry.Lines)/2 + len(s.geometry.Arrows)
+		if s.geometry.volume != nil {
+			count += s.geometry.volume.count()
+		}
+		count += int64(len(s.geometry.Points) + len(s.geometry.Boxes) + len(s.geometry.Vertices) + len(s.geometry.Lines)/2 + len(s.geometry.Arrows))
 	}
 	legendMode := "image"
 	if m.colorLegendMode == ColorLegendText || m.renderMode == Wireframe {

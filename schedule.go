@@ -10,6 +10,7 @@ import (
 	"time"
 
 	tea "charm.land/bubbletea/v2"
+	nt3dmath "nimbleterminal.dev/nt3d/math"
 	picture "nimbleterminal.dev/ntpicture"
 )
 
@@ -116,7 +117,8 @@ func (m *Model) frame() Frame {
 // of the given aspect and drawn in the given mode.
 func (m *Model) frameSized(w, h int, aspect float32, mode RenderMode) Frame {
 	b := m.PlotBounds()
-	n := m.plotTransform().matrix
+	transform := m.plotTransform()
+	n := transform.matrix
 	geoms := m.preparedGeometry()
 	var legends []ColorLegend
 	if m.colorLegendVisible && m.colorLegendMode == ColorLegendImage && mode != Wireframe {
@@ -151,6 +153,9 @@ func (m *Model) frameSized(w, h int, aspect float32, mode RenderMode) Frame {
 		}
 	}
 	f := Frame{Width: w, Height: h, Matrix: m.camera.Matrix(aspect).Mul(n), Revision: m.revision, TextureRevision: m.textureRevision, Bounds: b, Axes: m.axisFrames(b), Geometry: geoms, ColorLegends: legends, Background: m.background, Light: m.light}
+	eye, _, _, forward := m.camera.basis()
+	ray := transform.inverseRay(nt3dmath.Ray{Origin: eye, Direction: forward})
+	f.Eye, f.Forward, f.Perspective = ray.Origin, ray.Direction.Normalize(), m.camera.Projection == Perspective
 	f.GridLines = m.gridLines(f)
 	f.Anisotropy = m.anisotropy
 	f.Emphasis = m.emphasisFrame(f)

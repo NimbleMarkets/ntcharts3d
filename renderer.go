@@ -48,6 +48,9 @@ func textureAnisotropy(n int) int {
 // Frame is a read-only snapshot. Mesh data changes only when Revision changes; materials may also change
 // when TextureRevision changes.
 type Frame struct {
+	// Eye and Forward are in chart data coordinates, before plot normalization.
+	Eye, Forward    nt3dmath.Vec3
+	Perspective     bool
 	Width, Height   int
 	Matrix          nt3dmath.Mat4
 	Revision        uint64

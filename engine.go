@@ -11,6 +11,9 @@ import (
 // engineGeometry borrows immutable chart buffers. Labels and color domains stay
 // in the chart layer; they are not rendering concerns.
 func engineGeometry(g Geometry) nt3d.Geometry {
+	if g.volume != nil {
+		return g.volume.draw(nt3dmath.AABB{}).Geometry
+	}
 	out := nt3d.Geometry{Points: g.Points, Vertices: g.Vertices, Indices: g.Indices,
 		Boxes: g.Boxes, Lines: g.Lines, LineWidth: g.LineWidth, Arrows: g.Arrows,
 		UV: g.UV, Bounds: g.Bounds}
@@ -23,17 +26,27 @@ func engineGeometry(g Geometry) nt3d.Geometry {
 	return out
 }
 
+// Render and pick rays need the same eye and forward vector for facing sections.
+func engineView(f Frame) nt3d.Frame {
+	return nt3d.Frame{Width: f.Width, Height: f.Height, Matrix: f.Matrix, Eye: f.Eye, Forward: f.Forward, Perspective: f.Perspective}
+}
+
 // engineFrame preserves the chart Frame contract: positions are data-space,
 // Matrix includes plot normalization, and normals already reflect plot aspect.
 // Draws use the identity world transform and retain chart series order.
 func engineFrame(f Frame) nt3d.Frame {
-	out := nt3d.Frame{Width: f.Width, Height: f.Height, Matrix: f.Matrix,
-		Revision: f.Revision, TextureRevision: f.TextureRevision, Background: f.Background,
-		Lighting: engineLighting(f.Light), Complete: f.complete, DynamicLines: f.GridLines}
+	out := engineView(f)
+	out.Revision, out.TextureRevision = f.Revision, f.TextureRevision
+	out.Background, out.Lighting = f.Background, engineLighting(f.Light)
+	out.Complete, out.DynamicLines = f.complete, f.GridLines
 	out.Anisotropy = textureAnisotropy(f.Anisotropy)
 	out.Draws = make([]nt3d.Draw, len(f.Geometry))
 	for i, g := range f.Geometry {
-		out.Draws[i] = nt3d.Draw{Geometry: engineGeometry(g)}
+		if g.volume != nil {
+			out.Draws[i] = g.volume.draw(f.Bounds)
+		} else {
+			out.Draws[i] = nt3d.Draw{Geometry: engineGeometry(g)}
+		}
 	}
 	for _, r := range frameOverlayRects(f) {
 		out.Overlays = append(out.Overlays, nt3d.OverlayRect{X: r.x, Y: r.y, Width: r.w, Height: r.h, Color: r.c})
