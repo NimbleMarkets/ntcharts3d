@@ -1,4 +1,4 @@
-//go:build nt3dvolumes && webgpu
+//go:build webgpu
 
 // ntcharts3d - Copyright (c) 2026 Neomantra Corp.
 
@@ -29,7 +29,18 @@ func TestGPUVolumeSeries(t *testing.T) {
 		r, _, _, _ := img.At(80, 80).RGBA()
 		return r
 	}
+	s.Style.Range = [2]float32{0, 2.75}
 	bright := centre()
+	original := s.Volume
+	empty, err := NewVolumeSeries("density", nt3d.VolumeGrid{Size: [3]int{3, 3, 3}, Float32: make([]float32, 27)})
+	if err != nil {
+		t.Fatal(err)
+	}
+	s.Volume = empty.Volume
+	if dark := centre(); bright < 30000 || dark != 0 {
+		t.Fatalf("voxel edit: %d -> %d", bright, dark)
+	}
+	s.Volume = original
 	s.Style.Range = [2]float32{3, 4}
 	if dark := centre(); bright < 30000 || dark != 0 {
 		t.Fatalf("window edit: %d -> %d", bright, dark)

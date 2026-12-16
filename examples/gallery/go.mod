@@ -9,7 +9,7 @@ require (
 	github.com/lrstanley/bubblezone/v2 v2.0.1
 	golang.org/x/image v0.49.0
 	nimbleterminal.dev/booba v0.14.0
-	nimbleterminal.dev/nt3d v0.15.0
+	nimbleterminal.dev/nt3d v0.16.0
 	nimbleterminal.dev/ntpicture v0.3.1
 )
 

@@ -1,5 +1,3 @@
-//go:build nt3dvolumes
-
 // ntcharts3d - Copyright (c) 2026 Neomantra Corp.
 
 package ntcharts3d

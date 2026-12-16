@@ -6,7 +6,7 @@ and displays the result through `nimbleterminal.dev/ntpicture.Picture`.
 ## Terminology and composition
 
 A `Model` is one chart with named series, a shared coordinate space, and one
-camera. `Scatter`, `Surface`, `Bars`, `Lines`, and `VectorField` can coexist in a chart. Series setters
+camera. `Scatter`, `Surface`, `Bars`, `Lines`, `VectorField`, and `VolumeSeries` can coexist in a chart. Series setters
 replace a matching name in place or append a new name. Custom series implement
 `Series` and supply `Geometry` for rendering and picking.
 
@@ -21,21 +21,16 @@ output and Kitty transport are separate settings.
 
 ## Volume series
 
-The pinned NT3D release predates volume rendering. The preview tasks
-use the `nt3dvolumes` build tag and a temporary workspace pointing at
-NT3D `main` in `../nt3d`. Set `NT3D_DIR` to select another checkout
-with volume support.
-
-For direct Go commands, create a local workspace once with
-`go work init . ../nt3d ./examples/gallery ./examples/transport` and
-run `go test -tags nt3dvolumes ./...`. The tasks below work without that setup.
+Volume charts use NT3D v0.16.0 and build without special flags.
+The standard test suite covers software rendering and picking.
+Hardware tests use the `webgpu` test tag.
 
 ```sh
 task volume
 task volume -- --render-mode software
 task test-volume
 task test-volume-gpu
-bash scripts/volume.sh demo --png > helix.png
+task volume -- --png > helix.png
 ```
 
 The [demo](examples/volume/main.go) supports the chart's usual drag to orbit,
@@ -44,7 +39,14 @@ Press `m` to cycle through WebGPU, software and wireframe. The title shows
 the active renderer including any fallback. Software and WebGPU render voxels.
 Wireframe shows the grid box. The separate `g` key switches picture output.
 Use `--render-mode gpu|software|wireframe` to choose the initial renderer.
-PNG export supports GPU and software.
+PNG export supports GPU and software. If WebGPU fails, the chart can
+fall back to software. See [limits and fallback](#limits-and-fallback).
+
+Dense grids support up to 2,048 samples per axis and 1 GiB of sample
+data. Larger fields can use an NT3D brick source. For analysis, keep
+the original values in a [volume.Field](volume/README.md). Chart geometry
+and pick values use float32. Use `Voxel.Offset` to read the original
+value when both arrays share the same grid and sample order.
 
 Use `chart.SetVolume(name, grid)` for maximum intensity projection (MIP).
 To change the window or add sections, keep the series and replace it by name.
@@ -69,7 +71,9 @@ Choose one of Uint8, Int16, Uint16 or Float32 in X-fastest order. The
 origin is the centre of sample (0,0,0). Axes and spacing place the grid in
 chart coordinates, with half a voxel beyond each outer sample. Use the
 default plot aspect to preserve physical proportions. Fixed axis ranges
-clip rendering and picking together.
+clip rendering and picking together. In perspective and orthographic views,
+the chart applies plot scaling separately from the camera projection.
+Use `Frame.Matrix` to project a position in chart coordinates.
 
 For an existing immutable NT3D volume, use
 `VolumeSeries{SeriesName: name, Volume: vol}`. Brick sources are shared.
@@ -92,6 +96,8 @@ value reuses the volume. Custom renderers can call
   the ray hit in chart space. MIP finds the maximum and composite finds
   half opacity. Override `Pick` with a series-local `*nt3d.VolumePick`
   for a section, label or other query. Leave Node and Depth zero.
+  For `VolumeFindSection`, `Pick.Section` is a zero-based index into
+  `Style.Sections`, including hollow sections.
   Picking a sourced volume can read bricks synchronously.
 
 ## Usage

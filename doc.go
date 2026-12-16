@@ -1,5 +1,5 @@
 // Package ntcharts3d provides Z-up 3D charts for Bubble Tea.
-// A Model combines named scatter, surface, bar, or custom series with one camera.
+// A Model combines named scatter, surface, bar, line, vector field, volume, or custom series with one camera.
 // Axes provide shared names, numeric ticks, categories, and optional fixed ranges.
 // Charts support plot proportions, back-plane grids, and hover highlights.
 //

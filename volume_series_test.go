@@ -1,5 +1,3 @@
-//go:build nt3dvolumes
-
 // ntcharts3d - Copyright (c) 2026 Neomantra Corp.
 
 package ntcharts3d
@@ -180,8 +178,11 @@ func TestVolumeStyle(t *testing.T) {
 		t.Fatal(err)
 	}
 	s.Style.Mode = nt3d.VolumeComposite
-	s.Style.Sections = []nt3d.VolumeSection{{Plane: nt3d.ClipPlane{Facing: true}, Opacity: 1}}
-	s.Pick = &nt3d.VolumePick{Find: nt3d.VolumeFindSection}
+	s.Style.Sections = []nt3d.VolumeSection{
+		{Plane: nt3d.ClipPlane{Facing: true}, Hollow: true},
+		{Plane: nt3d.ClipPlane{Facing: true}, Opacity: 1},
+	}
+	s.Pick = &nt3d.VolumePick{Find: nt3d.VolumeFindSection, Section: 1}
 	m.SetSeries(s)
 	if m.Err() != nil {
 		t.Fatal(m.Err())

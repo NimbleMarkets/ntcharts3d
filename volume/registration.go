@@ -8,9 +8,9 @@ type Landmarks [3]Point
 // Registration maps From landmarks into To coordinates. Tolerance is the
 // maximum allowed residual distance at any landmark in world units.
 type Registration struct {
-	From      Landmarks `json:"from_mm"`
-	To        Landmarks `json:"to_mm"`
-	Tolerance float64   `json:"tolerance_mm"`
+	From      Landmarks `json:"from"`
+	To        Landmarks `json:"to"`
+	Tolerance float64   `json:"tolerance"`
 }
 
 func sub(a, b Point) Point { return Point{a[0] - b[0], a[1] - b[1], a[2] - b[2]} }

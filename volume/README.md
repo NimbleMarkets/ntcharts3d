@@ -1,5 +1,9 @@
 # Scalar volume analysis
 
+Import `github.com/NimbleMarkets/ntcharts3d/volume` for analysis with only
+the Go standard library. See the [runnable slab example](example_test.go)
+and the separate [chart rendering guide](../API.md#volume-series).
+
 Use a Field with borrowed x-fastest float64 values and an optional validity
 mask. A Grid gives the centre of sample zero, three orthonormal axis directions,
 positive sample spacing and integer dimensions. All distances are in the caller's
@@ -10,18 +14,21 @@ Histogram includes the right endpoint in its last bin. Profile interpolates
 between two world positions. MIP returns scalar values along the chosen axis.
 A Window only defines display endpoints. No operation rewrites the input.
 
-Threshold, Grow, Brush and Smooth return new binary masks. Components labels
-six-connected regions in first-voxel order. Resample assumes both grids are in
-one coordinate system. Bricks bounds each payload and supports cancellation.
-The receiver must release each tile before advancing. The limit excludes
-renderer resources, staging buffers and temporary allocations.
+## Masks and registration
 
-Run `go test ./volume`. This package uses only the standard library.
+`Threshold` includes both limits. `Grow` selects the six-connected region
+containing a seed. `Brush` paints or erases a sphere in world units, and
+`Smooth` takes one spacing-weighted vote among valid neighbours.
+Each returns a new mask. `Grid.Components` labels six-connected regions
+in first-voxel order with uint32 IDs and reserves zero for background.
+`Resample` copies byte labels by nearest centre between grids in a common
+world frame. Samples outside the source get zero.
 
 Registration.Map aligns a pair of corresponding landmark triples by the
 rigid motion that fits them best, in the least-squares sense. The caller
 supplies points in each grid's world coordinates and a residual tolerance.
-It returns the repositioned grid for Resample. It leaves the field immutable.
+It returns the repositioned grid for Resample. The field is unchanged.
+Registration JSON uses `from`, `to` and `tolerance` in the same unit.
 
 ## Spatial sampling
 
@@ -56,4 +63,17 @@ uses a linear field with unequal spacing and rotated axes.
 
 `Grid.SliceOutline` extracts a four-neighbour binary boundary on one slice.
 `Grid.ProjectedSpan` includes the outer half cells. `Grid.BricksBackToFront`
-orders bricks for parallel rays using their world direction.
+orders bricks for parallel rays using their world direction. This order
+does not guarantee correct blending for perspective rays.
+
+## Limits and traversal
+
+`MaxSamples` is 67,108,864. A dense float64 field at that limit uses
+512 MiB for values alone. `Grid.Bricks` and `Grid.BricksBackToFront`
+visit the same tiles, including short edge tiles, and check cancellation
+between callbacks. The budget covers sample bytes per tile. Finish using
+each payload before advancing and account separately for masks, temporary
+allocations, staging buffers and renderer resources. Traversal does not
+remove the grid size limit.
+
+Run `go test ./volume` to exercise the analysis package.

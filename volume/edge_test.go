@@ -43,6 +43,12 @@ func TestSlicePlaneKeepsPixelsSquare(t *testing.T) {
 	if e != nil || p.Width != 11 || p.Height != 100 || p.Spacing[0] != 0 || !closePoint(p.World(10, 0), Point{}) {
 		t.Fatal(p, e)
 	}
+	wide := unitGrid(Index{1, 10, 1})
+	wide.Spacing[0] = 100
+	p, e = wide.SlicePlane(0, 100)
+	if e != nil || p.Width != 100 || p.Height != 10 || p.World(99, 9) != (Point{0, 9, 0}) {
+		t.Fatal(p, e)
+	}
 }
 
 func TestBinBoundariesBelongToTheOuterBin(t *testing.T) {
@@ -91,6 +97,10 @@ func TestBrushErasesInvalidVoxels(t *testing.T) {
 
 func TestWideFiniteRanges(t *testing.T) {
 	f := Field{Grid: unitGrid(Index{2, 1, 1}), Values: []float64{-1e308, 1e308}}
+	bins, err := f.RadialProfile(f.Center(), 1, 1)
+	if err != nil || bins[0] != (Bin{Count: 2, Value: 0}) {
+		t.Fatal(bins, err)
+	}
 	got, n, e := f.Percentiles(nil, []float64{0, 50, 100})
 	if e != nil || n != 2 || !slices.Equal(got, []float64{-1e308, 0, 1e308}) {
 		t.Fatal(got, n, e)

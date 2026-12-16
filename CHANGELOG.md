@@ -3,16 +3,27 @@
 Notable changes to [`ntcharts3d`](https://github.com/NimbleMarkets/ntcharts3d) are recorded here. Versions follow Semantic
 Versioning; the API may change during the v0.x series.
 
-## Unreleased
+## [0.6.0] - 2026-12-16
 
-- Preview scalar volumes with chart axes, palette domains, hover values and
-  voxel picking. Run `task volume` with NT3D `main` at `../nt3d`.
+- Add `VolumeSeries`, `NewVolumeSeries` and `Model.SetVolume` with NT3D v0.16.0.
+  Normal builds include volume rendering, chart palettes and voxel picking.
+  Plot scaling stays separate from the camera so projected positions match
+  picks in perspective and orthographic views.
+- Run `task volume -- --render-mode gpu` for the double helix. Press `m` to
+  cycle WebGPU, software and wireframe. Wireframe shows the grid box.
+  The optional `KeyMap.CycleRenderer` is unbound outside the demo by default.
+- Segment scalar fields with thresholds, seed growth, spherical brushes,
+  mask smoothing, connected components and nearest-neighbour label resampling.
 - Sample scalar fields in world coordinates with the [volume package](volume/README.md).
   Read points, patches, orthogonal and oblique sections, or slabs. Measure
   gradients, percentiles, box statistics and radial profiles. Traverse bricks
   back to front for parallel projections.
 - Fit a rigid transform to three landmarks and check each residual against
   the requested tolerance. Brick boundaries stay fixed as the view rotates.
+- Use keyed literals for `Frame`, `Geometry`, `KeyMap`, `PickMsg` and `HoverMsg`
+  after their field additions. Preview users can remove the volume build tag
+  and sibling workspace. Registration JSON now uses unit-neutral `from`, `to`
+  and `tolerance` keys. Section indices include hollow sections.
 
 ## [0.5.0] - 2026-12-15
 
@@ -249,6 +260,7 @@ applications.
 - Large scenes may be subsampled in fallback modes. See the
   [API limits](API.md#limits-and-fallback) for details.
 
+[0.6.0]: https://github.com/NimbleMarkets/ntcharts3d/compare/v0.5.0...v0.6.0
 [0.5.0]: https://github.com/NimbleMarkets/ntcharts3d/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/NimbleMarkets/ntcharts3d/compare/v0.3.6...v0.4.0
 [0.3.6]: https://github.com/NimbleMarkets/ntcharts3d/compare/v0.3.5...v0.3.6

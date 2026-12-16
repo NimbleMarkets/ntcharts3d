@@ -157,7 +157,13 @@ type Bin struct {
 
 func (b *Bin) mean(x float64) {
 	b.Count++
-	b.Value += (x - b.Value) / float64(b.Count)
+	n := float64(b.Count)
+	if delta := x - b.Value; finite(delta) {
+		b.Value += delta / n
+	} else {
+		// Opposite signs can overflow the difference even for a finite mean.
+		b.Value = b.Value*((n-1)/n) + x/n
+	}
 }
 
 // RadialProfile averages voxel centres in equally wide spherical shells.

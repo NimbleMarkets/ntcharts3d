@@ -67,19 +67,21 @@ tasks:
         cmd: NTCHARTS3D_TRANSPORT_GPU_TEST=0 go -C '{{.ITEM}}' test -mod=readonly -race ./...
 
   volume:
-    desc: Run the scalar volume chart with the sibling nt3d checkout
+    desc: Run the scalar volume chart
+    deps: [build-ex-volume]
     cmds:
-      - bash scripts/volume.sh demo {{.CLI_ARGS}}
+      - bin/ntcharts3d-volume {{.CLI_ARGS}}
 
   test-volume:
-    desc: Run the chart tests with the sibling nt3d checkout
+    desc: Run the chart tests with volume support
     cmds:
-      - bash scripts/volume.sh test
+      - go test -mod=readonly -count=1 ./volume
+      - go test -mod=readonly -count=1 -run 'Volume|TestCycleRendererKey' .
 
   test-volume-gpu:
-    desc: Check volume series rendering on hardware with the sibling nt3d checkout
+    desc: Check volume series rendering on hardware
     cmds:
-      - bash scripts/volume.sh gpu
+      - go test -mod=readonly -tags webgpu -count=1 -run '^TestGPUVolumeSeries$' .
 
   test-gpu:
     desc: Run chart and transport GPU tests on hardware, without the race detector
@@ -130,7 +132,12 @@ tasks:
 
   build-examples:
     desc: Build all native examples into bin/
-    deps: [build-ex-gallery, build-ex-transport, build-ex-multichart]
+    deps: [build-ex-gallery, build-ex-transport, build-ex-multichart, build-ex-volume]
+
+  build-ex-volume:
+    desc: Build the scalar volume demo
+    cmds:
+      - go build -mod=readonly -o bin/ntcharts3d-volume ./examples/volume
 
   build-ex-multichart:
     desc: Build the shared-session multi-chart demo

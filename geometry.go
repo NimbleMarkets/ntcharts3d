@@ -13,14 +13,6 @@ type Point = nt3d.Point
 type Vertex = nt3d.Vertex
 type Box = nt3d.Box
 
-// volumeLayer isolates the experimental volume API from the published nt3d dependency.
-type volumeLayer interface {
-	count() int64
-	draw(nt3dmath.AABB) nt3d.Draw
-	frameDraw(Frame) nt3d.Draw
-	pick(Frame, float32, float32) (VoxelHit, nt3dmath.Vec3, float32, bool)
-}
-
 // Geometry contains points, indexed triangles, boxes, lines and arrows, or a volume.
 // Custom Series must not mutate geometry after returning it to the model.
 type Geometry struct {
@@ -38,7 +30,7 @@ type Geometry struct {
 	ColorMin      float32
 	ColorMax      float32
 	HasColorRange bool
-	volume        volumeLayer
+	volume        *chartVolume
 	localVertices []Vertex // Before plot aspect correction, for transformed draws.
 }
 

@@ -13,7 +13,7 @@ import (
 // in the chart layer; they are not rendering concerns.
 func engineGeometry(g Geometry) nt3d.Geometry {
 	if g.volume != nil {
-		return g.volume.draw(nt3dmath.AABB{}).Geometry
+		return g.volume.geometry
 	}
 	out := nt3d.Geometry{Points: g.Points, Vertices: g.Vertices, Indices: g.Indices,
 		Boxes: g.Boxes, Lines: g.Lines, LineWidth: g.LineWidth, Arrows: g.Arrows,

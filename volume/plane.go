@@ -120,24 +120,26 @@ func (g Grid) SlicePlane(z, edge int) (Plane, error) {
 	}
 	// Pixels are square when the steps between samples, not the samples
 	// themselves, are in proportion to the spans between centres.
-	var span, box [2]float64
+	var span [2]float64
+	var singletonWidth float64
 	for a := range span {
 		span[a] = float64(g.Size[a]-1) * g.Spacing[a]
-		box[a] = float64(g.Size[a]) * g.Spacing[a]
+		if g.Size[a] == 1 {
+			singletonWidth = max(singletonWidth, g.Spacing[a])
+		}
+	}
+	// A singleton consumes whole pixels, while a span between centres
+	// consumes one fewer interval than pixels. Fit both into the square.
+	longest := max(span[0], span[1])
+	steps := float64(edge - 1)
+	if longest == 0 || edge > 1 && singletonWidth*steps > longest*float64(edge) {
+		longest, steps = singletonWidth, float64(edge)
 	}
 	var size [2]int
 	for a := range size {
-		var n float64
-		switch longest := max(span[0], span[1]); {
-		case longest == 0: // one voxel: fit its box instead
-			n = box[a] / max(box[0], box[1]) * float64(edge)
-		case span[a] == 0: // repeated across the voxel's own width
-			n = box[a] / longest * float64(edge-1)
-		default:
-			n = span[a]/longest*float64(edge-1) + 1
-		}
-		if !finite(n) {
-			return Plane{}, ErrInvalid
+		n := span[a]/longest*steps + 1
+		if span[a] == 0 && edge > 1 {
+			n = g.Spacing[a] / longest * steps
 		}
 		size[a] = max(1, int(math.Round(n)))
 	}
