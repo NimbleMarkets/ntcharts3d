@@ -202,3 +202,50 @@ func TestVolumeStyle(t *testing.T) {
 		t.Fatal("custom transfer lost or mislabelled", m.Err())
 	}
 }
+
+func TestPerspectiveVolumeScale(t *testing.T) {
+	checkVolumeProjection(t, Software)
+}
+
+func checkVolumeProjection(t *testing.T, mode RenderMode) {
+	m := New(81, 41, WithRenderMode(mode), WithBackground(color.Black))
+	defer m.Close()
+	m.SetPalette([]color.Color{color.Black, color.White})
+	// A bright column away from the optical axis must land on its axis tick.
+	const n = 65
+	data := make([]float32, n*n*n)
+	for z := range n {
+		for y := 28; y <= 36; y++ {
+			for x := 44; x <= 52; x++ {
+				data[x+n*(y+n*z)] = 1
+			}
+		}
+	}
+	m.SetVolume("column", nt3d.VolumeGrid{Size: [3]int{n, n, n}, Float32: data})
+	c := DefaultCamera()
+	c.Alpha, c.Beta = 89, 0
+	for _, aspect := range []nt3dmath.Vec3{{}, {X: 2, Y: 1, Z: 1}} {
+		m.SetPlotAspect(aspect)
+		for _, p := range []Projection{Orthographic, Perspective, Orthographic} {
+			c.Projection = p
+			m.SetCamera(c)
+			f := m.frameSized(241, 241, 1, mode)
+			x, y, _, ok := f.Matrix.Project(nt3dmath.Vec3{X: 48, Y: 32, Z: 32}, 241, 241)
+			if !ok {
+				t.Fatal("column outside plot")
+			}
+			img, actual, err := m.Snapshot(241, 241)
+			if err != nil || actual != mode {
+				t.Fatalf("snapshot %v: %v", actual, err)
+			}
+			r, _, _, _ := img.At(int(x), int(y)).RGBA()
+			if r < 30000 {
+				t.Fatalf("%v aspect %v: dark column at %v %v", p, aspect, x, y)
+			}
+			h, pos, _, ok := f.Geometry[0].volume.pick(f, x, y)
+			if !ok || h.Value != 1 || pos.X < 43 || pos.X > 53 {
+				t.Fatalf("%v aspect %v: picked %v at %v", p, aspect, h, pos)
+			}
+		}
+	}
+}

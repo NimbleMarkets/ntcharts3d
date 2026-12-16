@@ -152,8 +152,15 @@ func (m *Model) frameSized(w, h int, aspect float32, mode RenderMode) Frame {
 			}
 		}
 	}
-	f := Frame{Width: w, Height: h, Matrix: m.camera.Matrix(aspect).Mul(n), Revision: m.revision, TextureRevision: m.textureRevision, Bounds: b, Axes: m.axisFrames(b), Geometry: geoms, ColorLegends: legends, Background: m.background, Light: m.light}
+	view := m.camera.Matrix(aspect)
+	f := Frame{Width: w, Height: h, Matrix: view.Mul(n), Revision: m.revision, TextureRevision: m.textureRevision, Bounds: b, Axes: m.axisFrames(b), Geometry: geoms, ColorLegends: legends, Background: m.background, Light: m.light}
 	eye, _, _, forward := m.camera.basis()
+	for _, g := range geoms {
+		if g.volume != nil {
+			f.view, f.plot, f.eye, f.forward = view, n, eye, forward
+			break
+		}
+	}
 	ray := transform.inverseRay(nt3dmath.Ray{Origin: eye, Direction: forward})
 	f.Eye, f.Forward, f.Perspective = ray.Origin, ray.Direction.Normalize(), m.camera.Projection == Perspective
 	f.GridLines = m.gridLines(f)

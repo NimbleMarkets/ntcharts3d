@@ -3,6 +3,7 @@ package ntcharts3d
 
 import (
 	"image/color"
+	"slices"
 
 	"nimbleterminal.dev/nt3d"
 	nt3dmath "nimbleterminal.dev/nt3d/math"
@@ -28,24 +29,37 @@ func engineGeometry(g Geometry) nt3d.Geometry {
 
 // Render and pick rays need the same eye and forward vector for facing sections.
 func engineView(f Frame) nt3d.Frame {
+	if f.plot != (nt3dmath.Mat4{}) {
+		return nt3d.Frame{Width: f.Width, Height: f.Height, Matrix: f.view, Eye: f.eye, Forward: f.forward, Perspective: f.Perspective}
+	}
 	return nt3d.Frame{Width: f.Width, Height: f.Height, Matrix: f.Matrix, Eye: f.Eye, Forward: f.Forward, Perspective: f.Perspective}
 }
 
-// engineFrame preserves the chart Frame contract: positions are data-space,
-// Matrix includes plot normalization, and normals already reflect plot aspect.
-// Draws use the identity world transform and retain chart series order.
+// NT3D derives perspective ray angles from the camera matrix. For volume
+// charts put plot normalization on every draw so the lens stays independent
+// of data units. Grid lines are already in frame space as far as NT3D is concerned.
 func engineFrame(f Frame) nt3d.Frame {
 	out := engineView(f)
 	out.Revision, out.TextureRevision = f.Revision, f.TextureRevision
 	out.Background, out.Lighting = f.Background, engineLighting(f.Light)
 	out.Complete, out.DynamicLines = f.complete, f.GridLines
+	if f.plot != (nt3dmath.Mat4{}) {
+		out.DynamicLines = slices.Clone(f.GridLines)
+		for i, v := range out.DynamicLines {
+			out.DynamicLines[i].Position = f.plot.Point(v.Position)
+		}
+	}
 	out.Anisotropy = textureAnisotropy(f.Anisotropy)
 	out.Draws = make([]nt3d.Draw, len(f.Geometry))
 	for i, g := range f.Geometry {
 		if g.volume != nil {
-			out.Draws[i] = g.volume.draw(f.Bounds)
+			out.Draws[i] = g.volume.frameDraw(f)
 		} else {
-			out.Draws[i] = nt3d.Draw{Geometry: engineGeometry(g)}
+			if f.plot != (nt3dmath.Mat4{}) && g.localVertices != nil {
+				// NT3D applies the inverse transpose of World to normals.
+				g.Vertices = g.localVertices
+			}
+			out.Draws[i] = nt3d.Draw{Geometry: engineGeometry(g), World: f.plot}
 		}
 	}
 	for _, r := range frameOverlayRects(f) {

@@ -12,6 +12,7 @@ import (
 )
 
 func TestGPUVolumeSeries(t *testing.T) {
+	checkVolumeProjection(t, WebGPU)
 	m := New(81, 41, WithRenderMode(WebGPU))
 	defer m.Close()
 	m.SetPalette([]color.Color{color.Black, color.White})

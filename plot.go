@@ -152,6 +152,7 @@ func (m *Model) preparedGeometry() []Geometry {
 			g = clipGeometry(g, m.PlotBounds())
 		}
 		if m.plotAspect != (nt3dmath.Vec3{}) {
+			g.localVertices = g.Vertices
 			g.Vertices = slices.Clone(g.Vertices)
 			for j := range g.Vertices {
 				g.Vertices[j].Normal = transform.normal(g.Vertices[j].Normal)

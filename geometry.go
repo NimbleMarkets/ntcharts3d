@@ -17,6 +17,7 @@ type Box = nt3d.Box
 type volumeLayer interface {
 	count() int64
 	draw(nt3dmath.AABB) nt3d.Draw
+	frameDraw(Frame) nt3d.Draw
 	pick(Frame, float32, float32) (VoxelHit, nt3dmath.Vec3, float32, bool)
 }
 
@@ -38,6 +39,7 @@ type Geometry struct {
 	ColorMax      float32
 	HasColorRange bool
 	volume        volumeLayer
+	localVertices []Vertex // Before plot aspect correction, for transformed draws.
 }
 
 func validateGeometry(g Geometry) error {

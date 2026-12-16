@@ -70,6 +70,10 @@ type Frame struct {
 	// complete asks the software renderer to draw everything. For the
 	// terminal it samples large series to keep its frames prompt.
 	complete bool
+
+	// Volume rays need the camera projection separate from plot scaling.
+	view, plot   nt3dmath.Mat4
+	eye, forward nt3dmath.Vec3
 }
 
 // Renderer draws a Frame into a Go image. Implementations must serialize Render

@@ -146,14 +146,27 @@ func (v *chartVolume) draw(b nt3dmath.AABB) nt3d.Draw {
 	return d
 }
 
+// Clip planes are in frame space. The plot transform scales and translates
+// each axis independently, so the six normals stay unchanged.
+func (v *chartVolume) frameDraw(f Frame) nt3d.Draw {
+	d := v.draw(f.Bounds)
+	d.World = f.plot
+	if len(d.Clip) != 0 && f.plot != (nt3dmath.Mat4{}) {
+		for i, p := range d.Clip {
+			d.Clip[i].Offset = p.Normal.Dot(f.plot.Point(p.Normal.Scale(p.Offset)))
+		}
+	}
+	return d
+}
+
 func (v *chartVolume) pick(f Frame, x, y float32) (VoxelHit, nt3dmath.Vec3, float32, bool) {
 	frame := engineView(f)
-	frame.Draws = []nt3d.Draw{v.draw(f.Bounds)}
+	frame.Draws = []nt3d.Draw{v.frameDraw(f)}
 	hit, ok := frame.PickVolume(x, y, v.query)
 	if !ok {
 		return VoxelHit{}, nt3dmath.Vec3{}, 0, false
 	}
 	i, n := hit.Index, hit.Volume.Size()
 	offset := int64(i[0]) + int64(n[0])*(int64(i[1])+int64(n[1])*int64(i[2]))
-	return VoxelHit{Valid: true, Offset: offset, Index: i, Value: hit.Value, Sample: hit.Sample, Label: hit.Label}, hit.Position, hit.Depth, true
+	return VoxelHit{Valid: true, Offset: offset, Index: i, Value: hit.Value, Sample: hit.Sample, Label: hit.Label}, hit.Local, hit.Depth, true
 }
