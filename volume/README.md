@@ -18,7 +18,8 @@ renderer resources, staging buffers and temporary allocations.
 
 Run `go test ./volume`. This package uses only the standard library.
 
-Registration.Map aligns an ordered pair of landmark triples. The caller
+Registration.Map aligns a pair of corresponding landmark triples by the
+rigid motion that fits them best, in the least-squares sense. The caller
 supplies points in each grid's world coordinates and a residual tolerance.
 It returns the repositioned grid for Resample. It leaves the field immutable.
 

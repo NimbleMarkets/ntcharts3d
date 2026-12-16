@@ -197,7 +197,7 @@ func TestMaskAndBrickGeometry(t *testing.T) {
 			}
 			return nil
 		})
-		want := []int{3, 1, 0}
+		want := []int{4, 2, 0}
 		if sign < 0 {
 			want = []int{0, 2, 4}
 		}

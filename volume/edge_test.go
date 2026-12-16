@@ -273,3 +273,113 @@ func TestRegistrationInAnyUnit(t *testing.T) {
 		}
 	}
 }
+
+// A renderer can keep bricks across camera moves only if every traversal
+// cuts the grid the same way.
+func TestBrickOrdersShareOnePartition(t *testing.T) {
+	g := rampField().Grid
+	collect := func(walk func(func(Brick) error) error) []Brick {
+		var out []Brick
+		if e := walk(func(b Brick) error { out = append(out, b); return nil }); e != nil {
+			t.Fatal(e)
+		}
+		return out
+	}
+	// Steps of 2 across sizes of 5 leave a short last brick on every axis.
+	forward := collect(func(visit func(Brick) error) error { return g.Bricks(t.Context(), 8, 1, 2, visit) })
+	if len(forward) != 27 {
+		t.Fatal(len(forward))
+	}
+	for _, direction := range []Point{{1, 0, 0}, {-1, 2, 0}, {.3, -.4, .5}, {-1, -1, -1}, {0, 0, 1}} {
+		ordered := collect(func(visit func(Brick) error) error {
+			return g.BricksBackToFront(t.Context(), 8, 1, 2, direction, visit)
+		})
+		if len(ordered) != len(forward) {
+			t.Fatal(direction, len(ordered))
+		}
+		for _, b := range ordered {
+			if !slices.Contains(forward, b) {
+				t.Fatalf("direction %v: brick at %v of size %v is not one of the grid's bricks", direction, b.Start, b.Size)
+			}
+		}
+		for i, a := range ordered {
+			for _, b := range ordered[i+1:] {
+				for k, axis := range g.Axes {
+					// b is drawn after a, so on no axis may it lie farther along the rays.
+					if along := dot(axis, direction); along > 0 && b.Start[k] > a.Start[k] && sameColumn(a, b, k) || along < 0 && b.Start[k] < a.Start[k] && sameColumn(a, b, k) {
+						t.Fatalf("direction %v: brick %v is drawn after %v but lies behind it", direction, b.Start, a.Start)
+					}
+				}
+			}
+		}
+	}
+}
+
+// sameColumn reports whether two bricks differ only along axis k.
+func sameColumn(a, b Brick, k int) bool {
+	for j := range a.Start {
+		if j != k && a.Start[j] != b.Start[j] {
+			return false
+		}
+	}
+	return true
+}
+
+func TestRegistrationSpreadsLandmarkError(t *testing.T) {
+	g := unitGrid(Index{2, 2, 2})
+	from := Landmarks{{0, 0, 0}, {10, 0, 0}, {0, 10, 0}}
+	to := Landmarks{{.3, 0, 0}, {10, 0, 0}, {0, 10, 0}} // the first landmark was placed 0.3 off
+	// Anchoring on the first landmark would leave 0.3 at the other two.
+	fit, e := Registration{From: from, To: to, Tolerance: .25}.Map(g)
+	if e != nil {
+		t.Fatal(e)
+	}
+	if _, e := (Registration{From: from, To: to, Tolerance: .15}).Map(g); e != ErrInvalid {
+		t.Fatal("a residual above the tolerance was accepted:", e)
+	}
+	// No landmark is privileged: any order gives the same placement.
+	for _, order := range [][3]int{{1, 2, 0}, {2, 0, 1}, {2, 1, 0}} {
+		r := Registration{Tolerance: .25}
+		for i, j := range order {
+			r.From[i], r.To[i] = from[j], to[j]
+		}
+		got, e := r.Map(g)
+		if e != nil || !closePoint(got.Origin, fit.Origin) || !closePoint(got.Axes[0], fit.Axes[0]) || !closePoint(got.Axes[2], fit.Axes[2]) {
+			t.Fatalf("order %v: got %+v, want %+v (%v)", order, got, fit, e)
+		}
+	}
+	if fit.Count() != 8 {
+		t.Fatal("the fitted axes are not orthonormal")
+	}
+	// Landmarks flipped in y are reached by a half turn about x, not a mirror.
+	turned := Registration{From: from, To: Landmarks{{0, 0, 0}, {10, 0, 0}, {0, -10, 0}}, Tolerance: 1e-3}
+	got, e := turned.Map(g)
+	if e != nil || !closePoint(got.Axes[2], Point{0, 0, -1}) {
+		t.Fatalf("a half turn about x fits these landmarks exactly: %+v %v", got, e)
+	}
+	// A slightly bent copy of the same turn is fitted by the same turn.
+	turned.To[2] = Point{.05, -10, .05}
+	turned.Tolerance = .1
+	got, e = turned.Map(g)
+	if e != nil || got.Axes[2][2] > -.99 {
+		t.Fatalf("the fit left the half turn: %+v %v", got, e)
+	}
+}
+
+func TestRegistrationToleranceScalesWithUnits(t *testing.T) {
+	g := unitGrid(Index{2, 2, 2})
+	for _, scale := range []float64{1e-9, 1, 1e9} {
+		r := Registration{
+			From:      Landmarks{{}, {10 * scale, 0, 0}, {0, 10 * scale, 0}},
+			To:        Landmarks{{.3 * scale, 0, 0}, {10 * scale, 0, 0}, {0, 10 * scale, 0}},
+			Tolerance: .15 * scale,
+		}
+		if _, err := r.Map(g); err != ErrInvalid {
+			t.Fatalf("scale %g: accepted excessive residual (%v)", scale, err)
+		}
+		r.Tolerance = .25 * scale
+		if _, err := r.Map(g); err != nil {
+			t.Fatalf("scale %g: %v", scale, err)
+		}
+	}
+}

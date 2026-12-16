@@ -16,9 +16,10 @@ func (g Grid) Bricks(ctx context.Context, budget int64, bytesPerSample, maxEdge 
 	return g.bricks(ctx, budget, bytesPerSample, maxEdge, [3]bool{}, visit)
 }
 
-// BricksBackToFront traverses the grid farthest first for parallel rays
-// travelling in direction in world space. Each axis is traversed against
-// its ray component, including when the final brick is smaller.
+// BricksBackToFront visits the same tiles as Bricks, farthest first for
+// parallel rays travelling in direction in world space: each axis is walked
+// against its ray component. The tiles do not depend on the direction, so a
+// tile kept from one traversal is the same tile in the next.
 func (g Grid) BricksBackToFront(ctx context.Context, budget int64, bytesPerSample, maxEdge int, direction Point, visit func(Brick) error) error {
 	if !validPoint(direction) || direction == (Point{}) {
 		return ErrInvalid
@@ -40,18 +41,26 @@ func (g Grid) bricks(ctx context.Context, budget int64, bytesPerSample, maxEdge 
 		step[a] = int(min(int64(min(n, maxEdge)), left))
 		left /= int64(step[a])
 	}
-	for z := 0; z < g.Size[2]; z += step[2] {
-		for y := 0; y < g.Size[1]; y += step[1] {
-			for x := 0; x < g.Size[0]; x += step[0] {
+	// Tiles are cut from index zero whatever the order, so only the order
+	// of a reversed axis changes: its short last tile comes first.
+	var count Index
+	for a, n := range g.Size {
+		count[a] = (n + step[a] - 1) / step[a]
+	}
+	var t Index
+	for t[2] = 0; t[2] < count[2]; t[2]++ {
+		for t[1] = 0; t[1] < count[1]; t[1]++ {
+			for t[0] = 0; t[0] < count[0]; t[0]++ {
 				if err := ctx.Err(); err != nil {
 					return err
 				}
-				b := Brick{g, Index{x, y, z}}
-				for j, v := range b.Start {
-					b.Size[j] = min(step[j], g.Size[j]-v)
+				b := Brick{Grid: g}
+				for j, k := range t {
 					if reverse[j] {
-						b.Start[j] = g.Size[j] - v - b.Size[j]
+						k = count[j] - 1 - k
 					}
+					b.Start[j] = k * step[j]
+					b.Size[j] = min(step[j], g.Size[j]-b.Start[j])
 				}
 				b.Origin = g.World(b.Start.Point())
 				if err := visit(b); err != nil {
