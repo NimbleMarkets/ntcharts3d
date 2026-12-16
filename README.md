@@ -28,9 +28,9 @@ The [volume package](volume/README.md) samples and segments scalar grids in
 world coordinates. It supports oblique sections, slab projections, regional
 statistics and progressive brick traversal using only the Go standard library.
 
-On the development branch, [VolumeSeries](API.md#volume-series) displays a
+[VolumeSeries](API.md#volume-series) displays a
 scalar grid with chart axes, a color legend and voxel picking. With the local
-NT3D `volumes` checkout, run `task volume` for the interactive double helix.
+NT3D `main` checkout at `../nt3d`, run `task volume` for the interactive double helix.
 The preview uses the `nt3dvolumes` build tag and a temporary workspace.
 
 Install the latest tagged release:
@@ -107,9 +107,9 @@ The library and examples require Go 1.26.8. Dependencies resolve as published
 Go modules: `ntpicture v0.3.1`, `nt3d v0.15.0`, `ntgpuimage v0.7.0`, and
 `ntcanvas v0.3.1`. NTCharts is no longer a dependency.
 
-Run `task deps` to download dependencies for all three modules. Local sibling
-repositories and `.deps/` snapshots are no longer needed. CI uses the same
-module versions and checksums.
+Run `task deps` to download dependencies for all three modules. Only the volume
+rendering preview needs a sibling checkout. Use `GOWORK=off task ci` to
+check the published pins when working with a local Go workspace.
 
 The gallery's `ntcharts3d => ../..` replacement uses this repository directly.
 All modules pin `neomantra/ultraviolet` at `9b407e825b29` for terminal rendering performance and `neomantra/wgpu` at `84bcc0aa131c`.

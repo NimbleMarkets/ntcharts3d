@@ -67,14 +67,19 @@ tasks:
         cmd: NTCHARTS3D_TRANSPORT_GPU_TEST=0 go -C '{{.ITEM}}' test -mod=readonly -race ./...
 
   volume:
-    desc: Run the scalar volume chart with the local nt3d volumes branch
+    desc: Run the scalar volume chart with the sibling nt3d checkout
     cmds:
       - bash scripts/volume.sh demo
 
   test-volume:
-    desc: Run the chart tests with the local nt3d volumes branch
+    desc: Run the chart tests with the sibling nt3d checkout
     cmds:
       - bash scripts/volume.sh test
+
+  test-volume-gpu:
+    desc: Check volume series rendering on hardware with the sibling nt3d checkout
+    cmds:
+      - bash scripts/volume.sh gpu
 
   test-gpu:
     desc: Run chart and transport GPU tests on hardware, without the race detector

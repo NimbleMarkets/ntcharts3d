@@ -5,3 +5,6 @@
 /web/dist/
 
 /.deps/
+
+/go.work
+/go.work.sum

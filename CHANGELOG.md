@@ -6,11 +6,13 @@ Versioning; the API may change during the v0.x series.
 ## Unreleased
 
 - Preview scalar volumes with chart axes, palette domains, hover values and
-  voxel picking. Run `task volume` with NT3D’s local `volumes` branch.
+  voxel picking. Run `task volume` with NT3D `main` at `../nt3d`.
 - Sample scalar fields in world coordinates with the [volume package](volume/README.md).
   Read points, patches, orthogonal and oblique sections, or slabs. Measure
   gradients, percentiles, box statistics and radial profiles. Traverse bricks
   back to front for parallel projections.
+- Fit a rigid transform to three landmarks and check each residual against
+  the requested tolerance. Brick boundaries stay fixed as the view rotates.
 
 ## [0.5.0] - 2026-12-15
 

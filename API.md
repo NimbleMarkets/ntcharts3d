@@ -21,16 +21,19 @@ output and Kitty transport are separate settings.
 
 ## Volume series
 
-This experimental API needs NT3D's `volumes` branch and the `nt3dvolumes`
-build tag. The pinned NT3D release predates volume rendering. The demo
-and tests use a disposable Go workspace. They look for a sibling `nt3d`
-checkout with volume support or its `.claude/worktrees/volumes` worktree.
-Set `NT3D_DIR` to use a different checkout.
+The pinned NT3D release predates volume rendering. The preview tasks
+use the `nt3dvolumes` build tag and a temporary workspace pointing at
+NT3D `main` in `../nt3d`. Set `NT3D_DIR` to select another checkout
+with volume support.
+
+For direct Go commands, create a local workspace once with
+`go work init . ../nt3d ./examples/gallery ./examples/transport` and
+run `go test -tags nt3dvolumes ./...`. The tasks below work without that setup.
 
 ```sh
 task volume
 task test-volume
-bash scripts/volume.sh gpu
+task test-volume-gpu
 bash scripts/volume.sh demo --png > helix.png
 ```
 
