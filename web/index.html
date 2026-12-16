@@ -20,11 +20,12 @@
     <div class="intro">
       <p class="eyebrow">Nimble Terminal Charts</p>
       <h1>3D charts. In a terminal. In your browser.</h1>
-      <p>Explore five chart types, control two charts in one session, or measure how a GPU frame reaches the terminal.</p>
+      <p>Explore six chart types, control two charts in one session, or measure how a GPU frame reaches the terminal.</p>
     </div>
     <section aria-label="Interactive demos">
       <nav class="demos" aria-label="Demo">
         <a href="?demo=gallery" data-demo="gallery">Chart gallery</a>
+        <a href="?demo=volume" data-demo="volume">Volume</a>
         <a href="?demo=multichart" data-demo="multichart">Multichart dashboard</a>
         <a href="?demo=transport" data-demo="transport">Transport diagnostic</a>
       </nav>
@@ -40,8 +41,12 @@
         <iframe id="demo" title="ntcharts3d gallery" allow="fullscreen"></iframe>
       </div>
       <div data-guide="gallery">
-        <p class="controls"><kbd>1</kbd> Scatter · <kbd>2</kbd> Surface · <kbd>3</kbd> Bars · <kbd>4</kbd> Textured map · <kbd>5</kbd> Vector field</p>
+        <p class="controls"><kbd>1</kbd> Scatter · <kbd>2</kbd> Surface · <kbd>3</kbd> Bars · <kbd>4</kbd> Textured map · <kbd>5</kbd> Vector field · <kbd>6</kbd> Volume</p>
         <p class="hint">Drag to orbit, scroll to zoom, or press <kbd>b</kbd> to toggle the grid.</p>
+      </div>
+      <div data-guide="volume" hidden>
+        <p class="controls">Double helix · <kbd>m</kbd> Switch renderer · <kbd>o</kbd> Change projection · <kbd>r</kbd> Pause rotation</p>
+        <p class="hint">Drag to orbit, scroll to zoom, and hover to read voxel density. WebGPU and software show the helix. Wireframe shows its bounds.</p>
       </div>
       <div data-guide="multichart" hidden>
         <p class="controls"><kbd>1</kbd> Helix scatter · <kbd>2</kbd> Ripple surface · <kbd>Tab</kbd> Switch focus</p>

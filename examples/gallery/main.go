@@ -13,6 +13,7 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 	"github.com/NimbleMarkets/ntcharts3d"
+	"github.com/NimbleMarkets/ntcharts3d/examples/internal/helix"
 	"github.com/aquilax/go-perlin"
 	zone "github.com/lrstanley/bubblezone/v2"
 	booba "nimbleterminal.dev/booba"
@@ -21,7 +22,12 @@ import (
 	picture "nimbleterminal.dev/ntpicture"
 )
 
+const tabCount = 6
+
+var initialTab = 1
+
 type gallery struct {
+	volume                                     ntcharts3d.VolumeSeries
 	fieldNormalized, fieldHideLines, fieldWide bool
 	mapTextures                                [2]*ntcharts3d.Texture
 	mapStyle                                   int
@@ -42,6 +48,8 @@ func (g *gallery) load() tea.Cmd {
 	legendTitle := ""
 	if g.tab == 4 {
 		legendTitle = "speed"
+	} else if g.tab == 5 {
+		legendTitle = "Density"
 	}
 	legend := g.scene.SetColorLegend(legendTitle)
 	axes := g.scene.SetAxes(ntcharts3d.Axes{})
@@ -65,6 +73,17 @@ func (g *gallery) load() tea.Cmd {
 		p := perlin.NewPerlin(2, 2, 3, 1)
 		axes = g.scene.SetAxes(ntcharts3d.Axes{Z: ntcharts3d.Axis{Name: "Height (µm)", Range: &ntcharts3d.Range{Min: -1, Max: 1}}})
 		return tea.Batch(clear, legend, axes, aspect, domain, g.scene.SetSurface("Perlin surface", ntcharts3d.Surface{NX: 96, NY: 96, Sampler: func(x, y float64) float64 { return p.Noise2D(x*2, y*2) }, Wireframe: false}))
+	case 5:
+		if g.volume.Volume == nil {
+			series, err := helix.New()
+			if err != nil {
+				g.pick = err.Error()
+				return tea.Batch(clear, legend, axes, aspect, domain)
+			}
+			g.volume = series
+		}
+		domain = g.scene.SetColorDomain(&ntcharts3d.Range{Min: 0, Max: 1})
+		return tea.Batch(clear, legend, axes, aspect, domain, g.scene.SetSeries(g.volume))
 	case 4:
 		return tea.Batch(clear, legend, axes, aspect, domain, g.loadVectorField())
 	case 3:
@@ -114,7 +133,7 @@ func (g *gallery) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		case "q", "ctrl+c":
 			return g, tea.Sequence(g.scene.Dispose(), tea.Quit)
 		case "tab":
-			g.tab = (g.tab + 1) % 5
+			g.tab = (g.tab + 1) % tabCount
 			return g, g.load()
 		case "b":
 			grid := g.scene.Grid()
@@ -150,7 +169,7 @@ func (g *gallery) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 				g.fieldWide = !g.fieldWide
 				return g, tea.Batch(g.setVectorField(), g.setStreamlines())
 			}
-		case "1", "2", "3", "4", "5":
+		case "1", "2", "3", "4", "5", "6":
 			g.tab = int(v.String()[0] - '1')
 			return g, g.load()
 		}
@@ -161,7 +180,7 @@ func (g *gallery) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 
 func (g *gallery) View() tea.View {
 	v := g.scene.View()
-	title := fmt.Sprintf("1 scatter · 2 surface · 3 bars · 4 map · 5 vectors · tab switch · b grid · q quit   %s", g.pick)
+	title := fmt.Sprintf("1 scatter · 2 surface · 3 bars · 4 map · 5 vectors · 6 volume · tab next · b grid   %s", g.pick)
 	b := g.scene.Bounds()
 	caption := fmt.Sprintf("X %.2g…%.2g  Y %.2g…%.2g  Z↑ %.2g…%.2g", b.Min.X, b.Max.X, b.Min.Y, b.Max.Y, b.Min.Z, b.Max.Z)
 	if g.tab == 3 {
@@ -169,6 +188,9 @@ func (g *gallery) View() tea.View {
 	}
 	if g.tab == 4 {
 		caption = g.vectorCaption()
+	}
+	if g.tab == 5 {
+		caption = "Double helix · 64³ voxels · hover for density · m renderer · o projection"
 	}
 	v.Content = g.zones.Scan(title + "\n" + v.Content + "\n" + caption)
 	v.AltScreen = true
@@ -187,14 +209,14 @@ func run() error {
 	anisotropy := flag.Int("anisotropy", 0, "texture sample limit (1..16; 0 uses chart default 4)")
 	medium := flag.String("medium", "auto", "auto, direct or shm (native shm requires a local terminal)")
 	points := flag.Int("points", 16000, "scatter points (1..500000)")
-	tab := flag.Int("tab", 1, "initial gallery (1..5)")
+	tab := flag.Int("tab", initialTab, "initial gallery (1..6)")
 	duration := flag.Duration("duration", 0, "quit automatically after duration")
 	rotate := flag.Bool("rotate", true, "initial auto-rotation")
 	flag.Parse()
 	if *anisotropy < 0 || *anisotropy > nt3d.MaxAnisotropy {
 		return fmt.Errorf("anisotropy must be 0..%d", nt3d.MaxAnisotropy)
 	}
-	if *points < 1 || *points > nt3d.MaxPoints || *tab < 1 || *tab > 5 || *duration < 0 {
+	if *points < 1 || *points > nt3d.MaxPoints || *tab < 1 || *tab > tabCount || *duration < 0 {
 		return fmt.Errorf("invalid points, tab, or duration")
 	}
 	l := ntcharts3d.WebGPU
@@ -221,7 +243,9 @@ func run() error {
 	}
 	zones := zone.New()
 	defer zones.Close()
-	s := ntcharts3d.New(80, 24, ntcharts3d.WithRenderMode(l), ntcharts3d.WithAnisotropy(*anisotropy), ntcharts3d.WithAutoRotate(*rotate), ntcharts3d.WithKittyMedium(m), ntcharts3d.WithSharedColorDomain(true), ntcharts3d.WithGrid(ntcharts3d.Grid{Show: true}), ntcharts3d.WithEmphasis(ntcharts3d.Emphasis{ShowLabel: true}), ntcharts3d.WithZoneManager(zones))
+	keys := ntcharts3d.DefaultKeyMap()
+	keys.CycleRenderer = []string{"m"}
+	s := ntcharts3d.New(80, 24, ntcharts3d.WithKeyMap(keys), ntcharts3d.WithRenderMode(l), ntcharts3d.WithAnisotropy(*anisotropy), ntcharts3d.WithAutoRotate(*rotate), ntcharts3d.WithKittyMedium(m), ntcharts3d.WithSharedColorDomain(true), ntcharts3d.WithGrid(ntcharts3d.Grid{Show: true}), ntcharts3d.WithEmphasis(ntcharts3d.Emphasis{ShowLabel: true}), ntcharts3d.WithZoneManager(zones))
 	defer s.Close()
 	g := &gallery{scene: s, zones: zones, tab: *tab - 1, points: *points, duration: *duration}
 	g.load()

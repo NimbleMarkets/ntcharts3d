@@ -1,7 +1,9 @@
 # Demo site
 
-Choose a demo and compiler on the landing page. The chart gallery has five
-tabs (scatter, surface, bars, textured map, and vectors). The multichart
+Choose a demo and compiler on the landing page. The chart gallery has six
+tabs (scatter, surface, bars, textured map, vectors and volume).
+The **Volume** link (`?demo=volume`) opens the gallery directly on tab 6.
+Both compiler choices and the full-screen link support this shortcut. The multichart
 dashboard shares one terminal between two interactive plots. The transport
 diagnostic requires WebGPU and reports frame timings for different image paths.
 

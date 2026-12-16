@@ -4,7 +4,7 @@ const selected = demoLinks.find(link => link.dataset.demo === params.get('demo')
 const demo = selected.dataset.demo;
 const compiler = params.get('compiler') === 'tinygo' ? 'tinygo' : 'go';
 const name = compiler === 'tinygo' ? 'TinyGo' : 'Stock Go';
-const path = demo === 'gallery' ? compiler : `${compiler}-${demo}`;
+const path = demo === 'gallery' || demo === 'volume' ? compiler : `${compiler}-${demo}`;
 
 for (const link of demoLinks) {
   link.search = new URLSearchParams({ demo: link.dataset.demo, compiler });
@@ -19,7 +19,7 @@ for (const guide of document.querySelectorAll('[data-guide]')) {
 }
 const frame = document.querySelector('#demo');
 frame.title = `${selected.textContent} — ${name}`;
-frame.src = `${path}/`;
+frame.src = demo === 'volume' ? `${path}/?demo=volume` : `${path}/`;
 document.querySelector('#open-demo').href = frame.src;
 document.title = `ntcharts3d — ${frame.title}`;
 try {

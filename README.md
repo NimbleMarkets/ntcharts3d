@@ -56,7 +56,9 @@ go run .
 go run . -medium shm
 ```
 
-The gallery has scatter, surface, bar, textured map, and vector-field tabs.
+The gallery has scatter, surface, bar, textured map, vector-field, and volume tabs.
+Choose **Volume** on the browser demo page or press `6` in the gallery for
+the double helix. Press `m` to switch renderers.
 Run `go -C examples/gallery run . -tab 4 -rotate=false` from the root to try the
 map: `t` swaps imagery, `f` toggles flat/terrain, and `l` toggles lighting. Press `v` to switch legend modes,
 `g` to switch Kitty/glyph output, `o` to switch projection, and `b` for grid lines. Use PNG over SSH.

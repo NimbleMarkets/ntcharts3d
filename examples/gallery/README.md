@@ -1,12 +1,13 @@
 # ntcharts3d gallery
 
-The gallery runs natively or in a booba browser terminal. It has five tabs:
+The gallery runs natively or in a booba browser terminal. It has six tabs:
 
 - Scatter: a 16,000-point noisy sphere.
 - Surface: a 96×96 Perlin grid with a Height (µm) axis and fixed −1…1 range.
 - Bars: a 12×7 hour/day chart with fixed 0…4 limits and X:Y:Z proportions of 1:.7:.6.
 - Map: a textured island with street/topographic imagery, terrain/flat views, and optional lighting.
 - Vectors: a swirling 3D flow with 147 arrows colored by speed and six analytic streamlines.
+- Volume: a double helix sampled on a 64³ density grid.
 
 Data is generated locally. The first three tabs have a fixed color domain and legend.
 The map uses image colors and omits the elevation color legend.
@@ -32,12 +33,20 @@ go run . -render-mode wireframe
 go run . -points 500000 -rotate=false
 ```
 
-Press 1/2/3/4/5 or Tab to change tabs. Drag to orbit, Shift-drag to pan, and scroll
+Press 1/2/3/4/5/6 or Tab to change tabs. Drag to orbit, Shift-drag to pan, and scroll
 to zoom. Press `b` to toggle grid lines, `v` for legend mode, `g` for Kitty/glyph output, `o` for projection,
 and `q` to quit. Hover shows coordinates and labels; clicks show the series name
 and datum in the header. See [all chart controls](../../API.md#interaction-and-embedding).
 
 `-tab 2` starts on the surface. `-duration 10s` exits after ten seconds.
+
+## Volume demo
+
+Choose **Volume** on the browser demo page, press `6` in the gallery, or
+run `task gallery -- -tab 6` from the repository root. Press `r` to pause
+rotation and hover to read voxel indices and density. Press `o` to toggle
+projection or `m` to cycle WebGPU, software and wireframe. Wireframe shows
+the grid box. The standalone `task volume` demo uses the same scalar field.
 
 ## Textured map demo
 
