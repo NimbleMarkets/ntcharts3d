@@ -32,6 +32,7 @@ run `go test -tags nt3dvolumes ./...`. The tasks below work without that setup.
 
 ```sh
 task volume
+task volume -- --render-mode software
 task test-volume
 task test-volume-gpu
 bash scripts/volume.sh demo --png > helix.png
@@ -39,7 +40,11 @@ bash scripts/volume.sh demo --png > helix.png
 
 The [demo](examples/volume/main.go) supports the chart's usual drag to orbit,
 wheel zoom, hover, `o` for projection, `v` for legend placement and `q` to quit.
-Software and WebGPU render voxels. Wireframe shows the grid box.
+Press `m` to cycle through WebGPU, software and wireframe. The title shows
+the active renderer including any fallback. Software and WebGPU render voxels.
+Wireframe shows the grid box. The separate `g` key switches picture output.
+Use `--render-mode gpu|software|wireframe` to choose the initial renderer.
+PNG export supports GPU and software.
 
 Use `chart.SetVolume(name, grid)` for maximum intensity projection (MIP).
 To change the window or add sections, keep the series and replace it by name.
@@ -259,7 +264,8 @@ to support shared or fixed domains.
 | v | Switch image/text legend |
 | q or Ctrl-C | Quit |
 
-The default keyboard bindings come from `DefaultKeyMap()`. Pass a `KeyMap` to
+The default keyboard bindings come from `DefaultKeyMap()`.
+The optional `CycleRenderer` binding is empty by default. Pass a `KeyMap` to
 `WithKeyMap` or replace it with `SetKeyMap` at runtime. Each action takes a slice
 of key names as reported by `tea.KeyPressMsg.String()`. An empty slice disables
 that action. Use `KeyMap{}` when the parent handles all keys. The footer updates

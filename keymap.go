@@ -12,6 +12,7 @@ import (
 type KeyMap struct {
 	OrbitLeft, OrbitRight, OrbitUp, OrbitDown []string
 	ZoomIn, ZoomOut                           []string
+	CycleRenderer                             []string // Optional. The default key map leaves this unbound.
 	ToggleRotate, ToggleProjection            []string
 	TogglePicture, ToggleLegend, Quit         []string
 }
@@ -39,6 +40,7 @@ const (
 	zoomOut          keyAction = "zoom out"
 	toggleRotate     keyAction = "rotate"
 	toggleProjection keyAction = "projection"
+	cycleRenderer    keyAction = "renderer"
 	togglePicture    keyAction = "glyph"
 	toggleLegend     keyAction = "legend"
 	quitChart        keyAction = "quit"
@@ -62,6 +64,7 @@ func (m *Model) SetKeyMap(k KeyMap) {
 		{orbitLeft, k.OrbitLeft, defaults.OrbitLeft}, {orbitRight, k.OrbitRight, defaults.OrbitRight},
 		{orbitUp, k.OrbitUp, defaults.OrbitUp}, {orbitDown, k.OrbitDown, defaults.OrbitDown},
 		{zoomIn, k.ZoomIn, defaults.ZoomIn}, {zoomOut, k.ZoomOut, defaults.ZoomOut},
+		{cycleRenderer, k.CycleRenderer, nil},
 		{toggleRotate, k.ToggleRotate, nil}, {toggleProjection, k.ToggleProjection, nil},
 		{togglePicture, k.TogglePicture, nil}, {toggleLegend, k.ToggleLegend, nil}, {quitChart, k.Quit, defaults.Quit},
 	} {

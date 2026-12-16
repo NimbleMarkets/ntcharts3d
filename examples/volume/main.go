@@ -6,6 +6,7 @@
 package main
 
 import (
+	"flag"
 	"fmt"
 	"image/color"
 	"image/png"
@@ -45,7 +46,29 @@ func helix() nt3d.VolumeGrid {
 }
 
 func run() error {
-	chart := charts.New(100, 36, charts.WithEmphasis(charts.Emphasis{ShowLabel: true}), charts.WithColorLegend("Density"))
+	renderMode := flag.String("render-mode", "gpu", "initial renderer (gpu, software, wireframe)")
+	export := flag.Bool("png", false, "write a PNG snapshot to stdout")
+	flag.Parse()
+	if flag.NArg() != 0 {
+		return fmt.Errorf("unexpected argument %q", flag.Arg(0))
+	}
+	mode := charts.WebGPU
+	switch *renderMode {
+	case "gpu":
+	case "software":
+		mode = charts.Software
+	case "wireframe":
+		if *export {
+			return fmt.Errorf("wireframe has no PNG output")
+		}
+		mode = charts.Wireframe
+	default:
+		return fmt.Errorf("invalid render mode %q (choose gpu, software, or wireframe)", *renderMode)
+	}
+	keys := charts.DefaultKeyMap()
+	keys.CycleRenderer = []string{"m"}
+	chart := charts.New(100, 36, charts.WithRenderMode(mode), charts.WithKeyMap(keys),
+		charts.WithEmphasis(charts.Emphasis{ShowLabel: true}), charts.WithColorLegend("Density"))
 	defer chart.Close()
 	chart.SetPalette([]color.Color{
 		color.NRGBA{R: 14, G: 46, B: 94, A: 255},
@@ -63,7 +86,7 @@ func run() error {
 	if chart.Err() != nil {
 		return chart.Err()
 	}
-	if len(os.Args) == 2 && os.Args[1] == "--png" {
+	if *export {
 		img, _, err := chart.Snapshot(720, 540)
 		if err != nil {
 			return err

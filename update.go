@@ -31,7 +31,8 @@ func (m *Model) Update(msg tea.Msg) (model tea.Model, cmd tea.Cmd) {
 			return m, nil
 		}
 		m.busy = false
-		if v.err != nil {
+		// A late GPU failure must not undo a switch to wireframe.
+		if v.err != nil && (m.renderMode == WebGPU || v.renderMode == m.renderMode) {
 			m.err = v.err
 			if m.renderer != nil {
 				_ = m.renderer.Close()
@@ -112,6 +113,16 @@ func (m *Model) Update(msg tea.Msg) (model tea.Model, cmd tea.Cmd) {
 			return m, m.Zoom(.9)
 		case zoomOut:
 			return m, m.Zoom(1 / .9)
+		case cycleRenderer:
+			// Start from what the user sees, including automatic fallback.
+			switch m.renderMode {
+			case WebGPU:
+				return m, m.SetRenderMode(Software)
+			case Software:
+				return m, m.SetRenderMode(Wireframe)
+			default:
+				return m, m.SetRenderMode(WebGPU)
+			}
 		case toggleRotate:
 			m.camera.AutoRotate = !m.camera.AutoRotate
 			m.wake++

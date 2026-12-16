@@ -69,7 +69,7 @@ tasks:
   volume:
     desc: Run the scalar volume chart with the sibling nt3d checkout
     cmds:
-      - bash scripts/volume.sh demo
+      - bash scripts/volume.sh demo {{.CLI_ARGS}}
 
   test-volume:
     desc: Run the chart tests with the sibling nt3d checkout
