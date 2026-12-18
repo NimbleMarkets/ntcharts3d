@@ -19,7 +19,7 @@ See the [dependency pins](../../README.md#dependencies).
 
 From the repository root, use `task gallery -- <flags>` to run the gallery.
 `task build-web` prepares both browser examples; `task serve-gallery` serves
-this one. booba v0.14.0 bundles the required terminal assets.
+this one. booba v0.15.0 bundles the required terminal assets.
 
 ## Native
 
@@ -107,7 +107,7 @@ go tool booba-assets web/
 python3 -m http.server 8766 --bind 127.0.0.1 -d web
 ```
 
-Open http://127.0.0.1:8766. This build uses booba v0.14.0 and Bubble Tea v2.3.0
+Open http://127.0.0.1:8766. This build uses booba v0.15.0 and Bubble Tea v2.4.1
 directly without a Bubble Tea `replace`. The header shows `Kitty/shm` when shared memory is active.
 
 ## Rendering and transport

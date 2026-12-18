@@ -3,6 +3,18 @@
 Notable changes to [`ntcharts3d`](https://github.com/NimbleMarkets/ntcharts3d) are recorded here. Versions follow Semantic
 Versioning; the API may change during the v0.x series.
 
+## [0.6.1] - 2026-12-18
+
+- Update the library and gallery to NT3D v0.16.1, which fixes a GPU panic
+  when updating labels in bricked volumes. The library and both examples
+  now use Bubble Tea v2.4.1.
+- Open the double helix volume demo in gallery tab 6 from the browser's
+  Volume link. Press `m` to switch renderers.
+- Update both browser examples to Booba v0.15.0 with ntwebterm v0.6.3
+  for more reliable startup and faster mouse tracking.
+  Back up any custom files in `web/ghostty-web/` before running
+  `task web-assets`. Booba now removes that legacy directory.
+
 ## [0.6.0] - 2026-12-16
 
 - Add `VolumeSeries`, `NewVolumeSeries` and `Model.SetVolume` with NT3D v0.16.0.
@@ -260,6 +272,7 @@ applications.
 - Large scenes may be subsampled in fallback modes. See the
   [API limits](API.md#limits-and-fallback) for details.
 
+[0.6.1]: https://github.com/NimbleMarkets/ntcharts3d/compare/v0.6.0...v0.6.1
 [0.6.0]: https://github.com/NimbleMarkets/ntcharts3d/compare/v0.5.0...v0.6.0
 [0.5.0]: https://github.com/NimbleMarkets/ntcharts3d/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/NimbleMarkets/ntcharts3d/compare/v0.3.6...v0.4.0

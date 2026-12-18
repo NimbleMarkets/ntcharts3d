@@ -2,7 +2,7 @@
 
 Uses `ntgpuimage v0.7.0` and `ntpicture v0.3.1`, with Go 1.26.8.
 Run `task deps` from the repository root first; see the root dependency notes.
-Browser builds use `booba v0.14.0` and `bubbletea/v2 v2.3.0` without a Bubble Tea `replace`.
+Browser builds use `booba v0.15.0` and `bubbletea/v2 v2.4.1` without a Bubble Tea `replace`.
 
 Open the [browser diagnostic](https://nimblemarkets.github.io/ntcharts3d/?demo=transport) in a WebGPU-capable browser.
 
@@ -27,7 +27,7 @@ toggles select cached Picture configurations sharing one session and allocator.
 
 From the repository root, use `task transport -- <flags>` to run this example.
 `task build-web` prepares both browser examples; `task serve-transport` serves
-this one. booba v0.14.0 bundles the required terminal assets.
+this one. booba v0.15.0 bundles the required terminal assets.
 
 This example is its own Go module. The booba pin sets
 `TERM_PROGRAM=ghostty` so picture's Kitty probe runs in the browser.
@@ -48,7 +48,7 @@ go tool booba-assets web/
 python3 -m http.server -d web 8765   # then open http://localhost:8765/
 ```
 
-The browser build uses `booba v0.14.0` and upstream `bubbletea/v2 v2.3.0`
+The browser build uses `booba v0.15.0` and upstream `bubbletea/v2 v2.4.1`
 directly; no Bubble Tea `replace` is needed.
 
 Refresh the page after rebuilding, then press `m` to enable shared memory.

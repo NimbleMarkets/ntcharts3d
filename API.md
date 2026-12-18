@@ -21,7 +21,7 @@ output and Kitty transport are separate settings.
 
 ## Volume series
 
-Volume charts use NT3D v0.16.0 and build without special flags.
+Volume charts use NT3D v0.16.1 and build without special flags.
 The standard test suite covers software rendering and picking.
 Hardware tests use the `webgpu` test tag.
 
@@ -615,8 +615,7 @@ line segments, and arrows. Bars and surface vertices remain pickable.
 
 ## Build and test
 
-The library and examples use the upstream ntcharts commit pinned in their
-`go.mod` files. See the [README](README.md#dependencies) for dependencies.
+See the [README](README.md#dependencies) for library and example dependencies.
 `task ci` checks all three modules and builds both examples. `task test-gpu`
 runs hardware tests. The equivalent library commands are:
 
